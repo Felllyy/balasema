@@ -102,50 +102,45 @@ Setiap layanan memiliki gedung 3D, penanda peta, miniatur, dan target kamera ter
 
 ## Struktur Direktori
 
-```text
-.
-├── app/
-│   ├── page.tsx                              # Beranda kanvas desa 3D & kurasi layanan
-│   ├── layout.tsx                            # Root layout, AuthProvider, Header, SidebarRail, ScrollChoreography
-│   ├── globals.css & home.css                # Token desain, grid simetris, motion & gaya beranda
-│   ├── not-found.tsx                         # Halaman 404 kustom
-│   ├── masuk/                                # Portal autentikasi terpusat (Masyarakat, Admin Instansi, Super Admin)
-│   ├── layanan/                              # Direktori layanan editorial & panduan + pengajuan (/layanan/[id])
-│   ├── dasbor/                               # Dasbor UMKM & pelacakan detail permohonan (/dasbor/permohonan/[id])
-│   ├── pendampingan/                         # Ruang konsultasi warga & meja petugas (/pendampingan/[id])
-│   ├── akun/                                 # Profil akun & autentikasi warga/petugas
-│   ├── admin/                                # Portal 5 instansi, dasbor instansi, login instansi & Super Admin
-│   └── api/                                  # Route Handlers (auth, map-stats, admin applications, documents, issued)
-├── components/
-│   ├── auth/                                 # Komponen Portal Autentikasi Terpusat
-│   ├── home/                                 # Explorer 3D, LocationMenu (denah desa)
-│   ├── motion/                               # ScrollChoreography (progress bar, reveal, parallax)
-│   ├── navigation/                           # Header overlay, SidebarRail vertikal, Brand
-│   ├── platform/                             # Formulir usaha, pengajuan layanan, komponen review admin & timeline
-│   ├── services/                             # Direktori layanan interaktif & ikon layanan
-│   ├── assistance/                           # Formulir & tampilan ruang pendampingan
-│   └── world/                                # Adegan Three.js (Interactive, Village, Atmosphere, movement, locations)
-├── data/
-│   └── catalog.ts                            # Katalog 7 gedung, layanan, persyaratan, dokumen & rujukan portal resmi
-├── lib/
-│   ├── auth/                                 # Tipe peran, verifikasi sesi, context & Server Actions autentikasi
-│   ├── platform/                             # Definisi 5 instansi, alur kerja risiko, SQLite store & actions
-│   └── assistance/                           # SQLite store, validasi & workflow pendampingan
-├── public/
-│   ├── world/                                # Model 3D village.glb, poster overview/compact & miniatur 7 gedung
-│   ├── illustrations/                        # Ilustrasi editorial layanan unggulan
-│   └── fonts/                                # Font lokal DM Sans & Instrument Serif
-├── scripts/
-│   ├── provision-institution-admins.mjs      # Provisioning 5 admin instansi & Super Admin untuk produksi
-│   └── provision-staff.mjs                   # Provisioning akun petugas pendampingan
-└── tests/
-    ├── auth-rbac.spec.ts                     # E2E portal masuk, persistensi peran & isolasi RBAC/IBAC
-    ├── platform.spec.ts                      # E2E pengajuan UMKM, revisi, penerusan, penerbitan & badge 3D
-    ├── village.spec.ts                       # E2E 7 gedung 3D, 3 state beranda, mobile & pencarian tanpa JS
-    └── assistance.spec.ts                    # E2E konsultasi pendampingan warga & petugas
+Civitown memakai MVC di atas Next.js App Router. Modul data dan layanan dikelompokkan menurut domain agar aturan permohonan dan konsultasi dapat dikembangkan secara terpisah.
+
+| Lokasi | Tanggung jawab |
+| --- | --- |
+| `app/` | Rute, layout, metadata, CSS, dan View halaman. Fungsi halaman memanggil loader lalu merender hasilnya. |
+| `controllers/` | Loader server membaca parameter, memeriksa sesi sesuai rute dan menyiapkan data untuk View. |
+| `app/api/**/route.ts`, `lib/*/actions.ts` | Controller HTTP dan Server Actions menerjemahkan input dan hasil operasi menjadi respons, redirect atau pembaruan halaman. |
+| `components/` | View bersama, formulir, navigasi dan dunia 3D. Hook `home/useExplorer.ts` mengelola interaksi peta di browser. |
+| `data/catalog.ts`, `lib/platform/institutions.ts` | Data referensi layanan dan instansi. |
+| `lib/platform/`, `lib/assistance/` | Model per domain. Database, tipe rekaman, kueri dan penyimpanan berkas dipisahkan. Setiap `store.ts` mempertahankan ekspor publik. |
+| `lib/platform/*-service.ts` | Aturan pengajuan dan transisi status permohonan. |
+| `lib/auth/`, `lib/*/session.ts` | Identitas dan sesi server. |
+| `lib/config/`, `lib/utils/` | Konfigurasi penyimpanan, validasi bersama dan transaksi SQLite. |
+| `public/`, `tools/`, `scripts/` | Aset, perangkat pembuat aset dan skrip operasional. |
+| `tests/`, `lib/**/*.test.mjs`, `docs/` | Pengujian browser, pengujian domain dan dokumentasi. |
+
+```mermaid
+flowchart TD
+  Browser --> Page[App Router page]
+  Page --> Loader[Controller halaman]
+  Loader --> Model[Model domain]
+  Loader --> View[JSX dan komponen]
+  View --> Browser
+  Browser --> Endpoint[Server Action atau Route Handler]
+  Endpoint --> Service[Layanan domain]
+  Endpoint --> Model
+  Service --> Model
+  Model --> Storage[SQLite dan berkas privat]
 ```
 
----
+### Standar penulisan kode
+
+- Gunakan TypeScript strict, nama komponen PascalCase dan fungsi camelCase. Turunkan tipe properti halaman dari loader agar kontraknya tetap sinkron.
+- Batasi `use client` pada interaksi browser. Jangan impor modul database atau sesi server dari komponen klien.
+- Validasi input dan otorisasi di server. Gunakan parameter SQL dan transaksi untuk perubahan yang harus berhasil bersama. Pertahankan pesan kesalahan publik tanpa membocorkan detail internal.
+- Letakkan aturan khusus di domain terkait. Tambahkan helper bersama jika perilakunya sama dan diuji. Tambahkan tes regresi untuk perubahan alur atau hak akses.
+- Jalankan `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` dan `npm run test:e2e` sebelum penggabungan.
+
+[Laporan refaktor dan inventaris berkas](docs/REFACTOR.md)
 
 ## Peta Rute & Endpoint API
 
@@ -192,7 +187,7 @@ git clone https://github.com/Felllyy/civitown.git
 cd civitown
 
 # 2. Instal dependensi
-npm install
+npm ci
 
 # 3. (Opsional) Salin konfigurasi lingkungan lokal
 cp .env.example .env.local

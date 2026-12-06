@@ -1,32 +1,68 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { randomUUID } from "node:crypto";
-import { ArrowDown, ArrowRight, ClipboardList, Inbox, LogIn, MessagesSquare, NotebookPen, Plus, ShieldCheck, UserRound } from "lucide-react";
-import { services } from "@/data/catalog";
 import { RequestForm } from "@/components/assistance/Forms";
 import { Breadcrumb, StatusBadge, Steps } from "@/components/assistance/Shared";
 import styles from "@/components/assistance/assistance.module.css";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { homePathForAuth, isAdminRole, roleBadgeLabel } from "@/lib/auth/types";
-import { listRequests, type CaseSummary } from "@/lib/assistance/store";
+import { loadAssistance } from "@/controllers/Assistance";
+import { services } from "@/data/catalog";
 import { formatDate, serviceName, statusLabels } from "@/lib/assistance/display";
+import { type CaseSummary } from "@/lib/assistance/store";
+import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
+import {
+  ArrowDown,
+  ArrowRight,
+  ClipboardList,
+  Inbox,
+  LogIn,
+  MessagesSquare,
+  NotebookPen,
+  Plus,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { randomUUID } from "node:crypto";
 
 export const metadata: Metadata = { title: "Pendampingan" };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 function History({ entries, staff }: { entries: CaseSummary[]; staff: boolean }) {
-  return <div className={styles.history}>
-    {entries.length ? entries.map((row) => <Link key={row.id} href={"/pendampingan/" + row.id} className={styles.caseLink}>
-      <div><span className={styles.caseCategory}>{serviceName(row.service)}</span><strong>{row.subject}</strong>
-        <small>{staff ? row.ownerName + " · " : ""}{formatDate(row.updatedAt)}</small></div><StatusBadge value={row.status}/><ArrowRight size={17} aria-hidden/>
-    </Link>) : <div className={styles.empty}><Inbox size={26} strokeWidth={1.5}/><strong>{staff ? "Antrean ini kosong" : "Belum ada permohonan"}</strong><span>{staff ? "Permohonan yang sesuai dengan pilihan Anda akan tampil di sini." : "Permohonan yang Anda kirim akan muncul di sini."}</span></div>}
-  </div>;
+  return (
+    <div className={styles.history}>
+      {entries.length ? (
+        entries.map((row) => (
+          <Link key={row.id} href={"/pendampingan/" + row.id} className={styles.caseLink}>
+            <div>
+              <span className={styles.caseCategory}>{serviceName(row.service)}</span>
+              <strong>{row.subject}</strong>
+              <small>
+                {staff ? row.ownerName + " · " : ""}
+                {formatDate(row.updatedAt)}
+              </small>
+            </div>
+            <StatusBadge value={row.status} />
+            <ArrowRight size={17} aria-hidden />
+          </Link>
+        ))
+      ) : (
+        <div className={styles.empty}>
+          <Inbox size={26} strokeWidth={1.5} />
+          <strong>{staff ? "Antrean ini kosong" : "Belum ada permohonan"}</strong>
+          <span>
+            {staff
+              ? "Permohonan yang sesuai dengan pilihan Anda akan tampil di sini."
+              : "Permohonan yang Anda kirim akan muncul di sini."}
+          </span>
+        </div>
+      )}
+    </div>
+  );
 }
 
-export default async function AssistancePage({ searchParams }: { searchParams: Promise<{ layanan?: string; status?: string }> }) {
-  const [auth, query] = await Promise.all([getCurrentAuth(), searchParams]);
-  if (isAdminRole(auth) && auth) {
+export default async function AssistancePage(props: Parameters<typeof loadAssistance>[0]) {
+  const model = await loadAssistance(props);
+  if (model.screen === "restricted") {
+    const { auth } = model;
     return (
       <main className={styles.page}>
         <Breadcrumb current="Pendampingan" />
@@ -57,37 +93,121 @@ export default async function AssistancePage({ searchParams }: { searchParams: P
       </main>
     );
   }
-  const account =
-    auth && (auth.role === "warga" || auth.role === "petugas")
-      ? { id: auth.id, username: auth.username, name: auth.name, role: auth.role }
-      : undefined;
-  const preset = services.find((item) => item.id === query.layanan);
-  const back = "/pendampingan" + (preset ? "?layanan=" + preset.id : "");
-  const login = "/akun?kembali=" + encodeURIComponent(back);
-  const staff = account?.role === "petugas";
-  const entries = account ? listRequests(account) : [];
-  const statusFilter = Object.hasOwn(statusLabels, query.status || "") ? query.status : undefined;
-  const visible = staff && statusFilter ? entries.filter((entry) => entry.status === statusFilter) : entries;
-  return <main className={styles.page}><Breadcrumb current="Pendampingan"/>
-    <header className={styles.intro} data-animate="mask" data-delay="0"><span className={styles.eyebrow}><MessagesSquare size={15}/> Pendampingan CIVITOWN</span>
-      <h1>{staff ? "Meja petugas" : "Ruang pendampingan"}</h1>
-      <p>{staff ? "Tinjau permohonan warga, jawab pertanyaan, dan perbarui status pendampingan." : "Butuh arahan untuk legalitas usaha? Ceritakan kebutuhan Anda dan ikuti tanggapan petugas CIVITOWN."}</p></header>
-    {staff ? <section className={styles.card} data-animate="rise" data-delay="60"><div className={styles.sectionTitle}><Inbox size={21}/><h2>Antrean permohonan</h2><span className={styles.count}>{entries.length}</span></div>
-      <form className={styles.filters}><label htmlFor="status">Filter status</label><select id="status" name="status" defaultValue={statusFilter ?? ""}><option value="">Semua status</option>{Object.entries(statusLabels).map(([id, text]) => <option value={id} key={id}>{text}</option>)}</select><button className={styles.secondary}>Terapkan</button></form>
-      <History entries={visible} staff/></section> : <>
-      {account && <nav className={styles.roomNav} aria-label="Isi ruang pendampingan" data-animate="rise" data-delay="50"><a href="#formulir"><Plus size={16}/>Ajukan permohonan</a><a href="#riwayat"><ArrowDown size={15}/>Riwayat ({entries.length})</a><Link href="/akun"><UserRound size={15}/>{account.name}</Link></nav>}
-      <div className={styles.layout}>
-        <section className={styles.card} id="formulir" data-animate="card" data-delay="70"><span className={styles.iconTile}><NotebookPen size={23} strokeWidth={1.7}/></span>
-          <h2>{account ? "Ajukan permohonan" : "Mulai pendampingan"}</h2>
-          <p className={styles.cardLead}>{account ? "Tuliskan satu kebutuhan usaha agar petugas dapat menanggapi dengan tepat." : "Masuk dengan akun warga untuk mengirim pertanyaan dan memantau jawabannya."}</p>
-          {account ? <RequestForm options={services.map(({ id, title }) => ({ id, title }))} preset={preset?.id ?? ""} actionKey={randomUUID()}/> : <>
-            {preset && <div className={styles.selectedService}><ClipboardList size={17}/><span>Layanan pilihan<strong>{preset.title}</strong></span></div>}
-            <div className={styles.actions}><Link className={styles.primary} href={login}>Masuk untuk mengajukan <LogIn size={17}/></Link><Link className={styles.secondary} href={login + "&mode=daftar"}>Buat akun warga <ArrowRight size={16}/></Link></div>
-            <p className={styles.guestFooter}>Panduan layanan tetap dapat diakses melalui <Link href="/layanan">direktori layanan</Link>.</p>
-          </>}
-        </section><Steps/>
-      </div>
-      {account && <section className={styles.historySection} id="riwayat" data-animate="rise"><div className={styles.sectionTitle}><ClipboardList size={21}/><h2>Riwayat permohonan</h2><span className={styles.count}>{entries.length}</span></div><History entries={entries} staff={false}/></section>}
-    </>}
-  </main>;
+  const { account, preset, login, staff, entries, statusFilter, visible } = model;
+  return (
+    <main className={styles.page}>
+      <Breadcrumb current="Pendampingan" />
+      <header className={styles.intro} data-animate="mask" data-delay="0">
+        <span className={styles.eyebrow}>
+          <MessagesSquare size={15} /> Pendampingan CIVITOWN
+        </span>
+        <h1>{staff ? "Meja petugas" : "Ruang pendampingan"}</h1>
+        <p>
+          {staff
+            ? "Tinjau permohonan warga, jawab pertanyaan, dan perbarui status pendampingan."
+            : "Butuh arahan untuk legalitas usaha? Ceritakan kebutuhan Anda dan ikuti tanggapan petugas CIVITOWN."}
+        </p>
+      </header>
+      {staff ? (
+        <section className={styles.card} data-animate="rise" data-delay="60">
+          <div className={styles.sectionTitle}>
+            <Inbox size={21} />
+            <h2>Antrean permohonan</h2>
+            <span className={styles.count}>{entries.length}</span>
+          </div>
+          <form className={styles.filters}>
+            <label htmlFor="status">Filter status</label>
+            <select id="status" name="status" defaultValue={statusFilter ?? ""}>
+              <option value="">Semua status</option>
+              {Object.entries(statusLabels).map(([id, text]) => (
+                <option value={id} key={id}>
+                  {text}
+                </option>
+              ))}
+            </select>
+            <button className={styles.secondary}>Terapkan</button>
+          </form>
+          <History entries={visible} staff />
+        </section>
+      ) : (
+        <>
+          {account && (
+            <nav
+              className={styles.roomNav}
+              aria-label="Isi ruang pendampingan"
+              data-animate="rise"
+              data-delay="50"
+            >
+              <a href="#formulir">
+                <Plus size={16} />
+                Ajukan permohonan
+              </a>
+              <a href="#riwayat">
+                <ArrowDown size={15} />
+                Riwayat ({entries.length})
+              </a>
+              <Link href="/akun">
+                <UserRound size={15} />
+                {account.name}
+              </Link>
+            </nav>
+          )}
+          <div className={styles.layout}>
+            <section className={styles.card} id="formulir" data-animate="card" data-delay="70">
+              <span className={styles.iconTile}>
+                <NotebookPen size={23} strokeWidth={1.7} />
+              </span>
+              <h2>{account ? "Ajukan permohonan" : "Mulai pendampingan"}</h2>
+              <p className={styles.cardLead}>
+                {account
+                  ? "Tuliskan satu kebutuhan usaha agar petugas dapat menanggapi dengan tepat."
+                  : "Masuk dengan akun warga untuk mengirim pertanyaan dan memantau jawabannya."}
+              </p>
+              {account ? (
+                <RequestForm
+                  options={services.map(({ id, title }) => ({ id, title }))}
+                  preset={preset?.id ?? ""}
+                  actionKey={randomUUID()}
+                />
+              ) : (
+                <>
+                  {preset && (
+                    <div className={styles.selectedService}>
+                      <ClipboardList size={17} />
+                      <span>
+                        Layanan pilihan<strong>{preset.title}</strong>
+                      </span>
+                    </div>
+                  )}
+                  <div className={styles.actions}>
+                    <Link className={styles.primary} href={login}>
+                      Masuk untuk mengajukan <LogIn size={17} />
+                    </Link>
+                    <Link className={styles.secondary} href={login + "&mode=daftar"}>
+                      Buat akun warga <ArrowRight size={16} />
+                    </Link>
+                  </div>
+                  <p className={styles.guestFooter}>
+                    Panduan layanan tetap dapat diakses melalui <Link href="/layanan">direktori layanan</Link>
+                    .
+                  </p>
+                </>
+              )}
+            </section>
+            <Steps />
+          </div>
+          {account && (
+            <section className={styles.historySection} id="riwayat" data-animate="rise">
+              <div className={styles.sectionTitle}>
+                <ClipboardList size={21} />
+                <h2>Riwayat permohonan</h2>
+                <span className={styles.count}>{entries.length}</span>
+              </div>
+              <History entries={entries} staff={false} />
+            </section>
+          )}
+        </>
+      )}
+    </main>
+  );
 }

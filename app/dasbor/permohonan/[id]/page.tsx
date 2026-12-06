@@ -1,6 +1,15 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import ResubmitForm from "@/components/platform/ResubmitForm";
+import {
+  ApplicationStatusBadge,
+  DocumentStatusBadge,
+  formatDateOnly,
+  formatDateTime,
+  HistoryTimeline,
+  StageProgressTimeline,
+} from "@/components/platform/SharedUI";
+import styles from "@/components/platform/platform.module.css";
+import { loadCitizenApplicationDetail } from "@/controllers/CitizenApplicationDetail";
+import { riskLevelLabels } from "@/lib/platform/institutions";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -14,46 +23,18 @@ import {
   Radar,
   RefreshCw,
 } from "lucide-react";
-import { findService } from "@/data/catalog";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { homePathForAuth } from "@/lib/auth/types";
-import { institutions, riskLevelLabels } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, getCitizenApplicationDetail } from "@/lib/platform/store";
-import ResubmitForm from "@/components/platform/ResubmitForm";
-import {
-  ApplicationStatusBadge,
-  DocumentStatusBadge,
-  formatDateOnly,
-  formatDateTime,
-  HistoryTimeline,
-  StageProgressTimeline,
-} from "@/components/platform/SharedUI";
-import styles from "@/components/platform/platform.module.css";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Pelacakan Permohonan", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export default async function CitizenApplicationDetailPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ terkirim?: string; diperbarui?: string }>;
-}) {
-  await ensureLocalPlatformSeed();
-  const [{ id }, query, auth] = await Promise.all([params, searchParams, getCurrentAuth()]);
-  if (!auth) redirect(`/akun?kembali=${encodeURIComponent(`/dasbor/permohonan/${id}`)}`);
-  if (auth.role !== "warga") redirect(homePathForAuth(auth));
-  const account = auth;
-
-  const detail = getCitizenApplicationDetail(account.id, id);
-  if (!detail) notFound();
-
-  const { application, business, documents, history, issued, stages } = detail;
-  const service = findService(application.serviceId);
-  const currentInst = institutions[application.currentInstitutionId];
-
+export default async function CitizenApplicationDetailPage(
+  props: Parameters<typeof loadCitizenApplicationDetail>[0],
+) {
+  const model = await loadCitizenApplicationDetail(props);
+  const { query, application, business, documents, history, issued, stages, service, currentInst } = model;
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -77,7 +58,8 @@ export default async function CitizenApplicationDetailPage({
         <div className={styles.alertSuccess} role="status" style={{ marginTop: 18 }}>
           <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: 1 }} />
           <div>
-            <strong>Perbaikan revisi berhasil diajukan ulang.</strong> {currentInst.shortName} telah menerima notifikasi untuk meninjau ulang berkas Anda.
+            <strong>Perbaikan revisi berhasil diajukan ulang.</strong> {currentInst.shortName} telah menerima
+            notifikasi untuk meninjau ulang berkas Anda.
           </div>
         </div>
       )}
@@ -105,8 +87,12 @@ export default async function CitizenApplicationDetailPage({
           {/* Visual Stage Timeline */}
           <section className={styles.card}>
             <div className={styles.cardHeader}>
-              <h2><Radar size={18} /> Perjalanan Tahapan Izin</h2>
-              <span className={styles.mono}>Tahap {application.currentStageOrder} / {application.totalStages}</span>
+              <h2>
+                <Radar size={18} /> Perjalanan Tahapan Izin
+              </h2>
+              <span className={styles.mono}>
+                Tahap {application.currentStageOrder} / {application.totalStages}
+              </span>
             </div>
             <StageProgressTimeline
               stages={stages}
@@ -119,7 +105,9 @@ export default async function CitizenApplicationDetailPage({
           {issued.length > 0 && (
             <section className={styles.card} style={{ borderColor: "#9cc2a8", background: "#f4faf5" }}>
               <div className={styles.cardHeader}>
-                <h2><FileBadge2 size={19} /> Dokumen Resmi Diterbitkan</h2>
+                <h2>
+                  <FileBadge2 size={19} /> Dokumen Resmi Diterbitkan
+                </h2>
               </div>
               {issued.map((doc) => (
                 <div key={doc.id} className={styles.docRow}>
@@ -130,14 +118,25 @@ export default async function CitizenApplicationDetailPage({
                       <span className={styles.mono}>{doc.verificationCode}</span>
                     </div>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>
-                      Berlaku hingga <strong>{formatDateOnly(doc.validUntil)}</strong> · Ditetapkan oleh {doc.issuedByName}
+                      Berlaku hingga <strong>{formatDateOnly(doc.validUntil)}</strong> · Ditetapkan oleh{" "}
+                      {doc.issuedByName}
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <a href={`/api/issued/${doc.id}`} target="_blank" rel="noopener noreferrer" className={styles.secondary} style={{ minHeight: 36, fontSize: 12.5 }}>
+                    <a
+                      href={`/api/issued/${doc.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.secondary}
+                      style={{ minHeight: 36, fontSize: 12.5 }}
+                    >
                       Pratinjau / Cetak <ArrowUpRight size={14} />
                     </a>
-                    <a href={`/api/issued/${doc.id}?download=1`} className={styles.primary} style={{ minHeight: 36, fontSize: 12.5 }}>
+                    <a
+                      href={`/api/issued/${doc.id}?download=1`}
+                      className={styles.primary}
+                      style={{ minHeight: 36, fontSize: 12.5 }}
+                    >
                       <Download size={14} /> Unduh Dokumen
                     </a>
                   </div>
@@ -147,7 +146,12 @@ export default async function CitizenApplicationDetailPage({
                 <div className={styles.alertInfo} style={{ marginTop: 14, marginBottom: 0 }}>
                   <div>
                     <strong>Tindak lanjut resmi:</strong> {service.legalReferralNote}{" "}
-                    <a href={service.portal.url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, textDecoration: "underline" }}>
+                    <a
+                      href={service.portal.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ fontWeight: 700, textDecoration: "underline" }}
+                    >
                       Buka {service.portal.label} ↗
                     </a>
                   </div>
@@ -160,10 +164,13 @@ export default async function CitizenApplicationDetailPage({
           {application.status === "perlu_revisi" && service && (
             <section className={styles.card} style={{ borderColor: "#e2bf87", background: "#fffbf3" }}>
               <div className={styles.cardHeader}>
-                <h2><RefreshCw size={18} /> Perbaiki & Ajukan Ulang Revisi</h2>
+                <h2>
+                  <RefreshCw size={18} /> Perbaiki & Ajukan Ulang Revisi
+                </h2>
               </div>
               <p className={styles.lead}>
-                Petugas {currentInst.shortName} meminta revisi pada permohonan Anda. Periksa catatan pada riwayat dan berkas di bawah, lalu kirim perbaikan Anda.
+                Petugas {currentInst.shortName} meminta revisi pada permohonan Anda. Periksa catatan pada
+                riwayat dan berkas di bawah, lalu kirim perbaikan Anda.
               </p>
               <ResubmitForm
                 applicationId={application.id}
@@ -176,24 +183,40 @@ export default async function CitizenApplicationDetailPage({
           {/* Uploaded Documents & Verification Results */}
           <section className={styles.card}>
             <div className={styles.cardHeader}>
-              <h2><FileCheck2 size={18} /> Dokumen Pendukung ({documents.length})</h2>
+              <h2>
+                <FileCheck2 size={18} /> Dokumen Pendukung ({documents.length})
+              </h2>
             </div>
             {documents.map((doc) => (
               <div key={doc.id} className={styles.docRow}>
                 <div>
                   <strong style={{ fontSize: 14, color: "#183e31" }}>{doc.requirementLabel}</strong>
                   <div style={{ fontSize: 12, color: "#52645a", marginTop: 2 }}>
-                    {doc.fileName} · {(doc.sizeBytes / 1024).toFixed(1)} KB · Diunggah {formatDateTime(doc.uploadedAt)}
+                    {doc.fileName} · {(doc.sizeBytes / 1024).toFixed(1)} KB · Diunggah{" "}
+                    {formatDateTime(doc.uploadedAt)}
                   </div>
                   {doc.reviewNote && (
-                    <div style={{ fontSize: 12.5, color: "#86471a", marginTop: 5, background: "#fdf3e3", padding: "6px 10px", borderRadius: 7 }}>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        color: "#86471a",
+                        marginTop: 5,
+                        background: "#fdf3e3",
+                        padding: "6px 10px",
+                        borderRadius: 7,
+                      }}
+                    >
                       Catatan petugas: {doc.reviewNote}
                     </div>
                   )}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <DocumentStatusBadge status={doc.status} />
-                  <a href={`/api/documents/${doc.id}`} className={styles.secondary} style={{ minHeight: 32, padding: "5px 10px", fontSize: 12 }}>
+                  <a
+                    href={`/api/documents/${doc.id}`}
+                    className={styles.secondary}
+                    style={{ minHeight: 32, padding: "5px 10px", fontSize: 12 }}
+                  >
                     <Download size={13} /> Unduh
                   </a>
                 </div>
@@ -204,7 +227,9 @@ export default async function CitizenApplicationDetailPage({
           {/* Verification History & Officer Comments */}
           <section className={styles.card}>
             <div className={styles.cardHeader}>
-              <h2><History size={18} /> Riwayat Verifikasi & Catatan Petugas</h2>
+              <h2>
+                <History size={18} /> Riwayat Verifikasi & Catatan Petugas
+              </h2>
             </div>
             <HistoryTimeline history={history} />
           </section>
@@ -213,18 +238,48 @@ export default async function CitizenApplicationDetailPage({
         <aside>
           <section className={styles.cardMuted}>
             <div className={styles.cardHeader}>
-              <h2><Landmark size={18} /> Ringkasan Permohonan</h2>
+              <h2>
+                <Landmark size={18} /> Ringkasan Permohonan
+              </h2>
             </div>
             <dl className={styles.metaList}>
-              <div><dt>ID Permohonan</dt><dd className={styles.mono}>{application.id}</dd></div>
-              <div><dt>Tanggal Pengajuan</dt><dd>{formatDateTime(application.submittedAt)}</dd></div>
-              <div><dt>Instansi Penanggung Jawab Saat Ini</dt><dd>{currentInst.name}</dd></div>
-              <div><dt>Kontak Instansi</dt><dd>{currentInst.phone} · {currentInst.email}</dd></div>
-              <div><dt>Nama Usaha</dt><dd>{business.name}</dd></div>
-              <div><dt>KBLI & Risiko</dt><dd>{business.kbliCode} — {business.kbliTitle} ({riskLevelLabels[business.riskLevel]})</dd></div>
-              <div><dt>Alamat Usaha</dt><dd>{business.address}</dd></div>
+              <div>
+                <dt>ID Permohonan</dt>
+                <dd className={styles.mono}>{application.id}</dd>
+              </div>
+              <div>
+                <dt>Tanggal Pengajuan</dt>
+                <dd>{formatDateTime(application.submittedAt)}</dd>
+              </div>
+              <div>
+                <dt>Instansi Penanggung Jawab Saat Ini</dt>
+                <dd>{currentInst.name}</dd>
+              </div>
+              <div>
+                <dt>Kontak Instansi</dt>
+                <dd>
+                  {currentInst.phone} · {currentInst.email}
+                </dd>
+              </div>
+              <div>
+                <dt>Nama Usaha</dt>
+                <dd>{business.name}</dd>
+              </div>
+              <div>
+                <dt>KBLI & Risiko</dt>
+                <dd>
+                  {business.kbliCode} — {business.kbliTitle} ({riskLevelLabels[business.riskLevel]})
+                </dd>
+              </div>
+              <div>
+                <dt>Alamat Usaha</dt>
+                <dd>{business.address}</dd>
+              </div>
               {application.externalRefCode && (
-                <div><dt>Nomor Referensi / Dokumen</dt><dd className={styles.mono}>{application.externalRefCode}</dd></div>
+                <div>
+                  <dt>Nomor Referensi / Dokumen</dt>
+                  <dd className={styles.mono}>{application.externalRefCode}</dd>
+                </div>
               )}
             </dl>
           </section>

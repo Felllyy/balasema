@@ -1,14 +1,12 @@
+import { AdminLoginForm } from "@/components/platform/AdminForms";
+import styles from "@/components/platform/platform.module.css";
+import { loadInstitutionAdminLogin } from "@/controllers/InstitutionAdminLogin";
+import { roleBadgeLabel } from "@/lib/auth/types";
+import { institutions, isInstitutionId } from "@/lib/platform/institutions";
+import { ChevronRight, Landmark, MapPin, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { ChevronRight, Landmark, MapPin, ShieldCheck } from "lucide-react";
-import { getCurrentAuth, resolveInstitutionActor } from "@/lib/auth/session";
-import { roleBadgeLabel } from "@/lib/auth/types";
-import { institutions, isInstitutionId } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed } from "@/lib/platform/store";
-import { AdminLoginForm } from "@/components/platform/AdminForms";
-import styles from "@/components/platform/platform.module.css";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -24,18 +22,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function InstitutionAdminLoginPage({ params }: Props) {
-  await ensureLocalPlatformSeed();
-  const { institution } = await params;
-  if (!isInstitutionId(institution)) notFound();
-
-  const auth = await getCurrentAuth();
-  if (resolveInstitutionActor(auth, institution)) {
-    redirect(`/admin/${institution}`);
-  }
-
-  const inst = institutions[institution];
-
+export default async function InstitutionAdminLoginPage(
+  props: Parameters<typeof loadInstitutionAdminLogin>[0],
+) {
+  const model = await loadInstitutionAdminLogin(props);
+  const { institution, auth, inst } = model;
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -115,9 +106,19 @@ export default async function InstitutionAdminLoginPage({ params }: Props) {
             />
           </div>
 
-          <div style={{ fontSize: 12, color: "#cad8c5", lineHeight: 1.55, borderTop: "1px solid rgba(255,255,255,.14)", paddingTop: 14 }}>
+          <div
+            style={{
+              fontSize: 12,
+              color: "#cad8c5",
+              lineHeight: 1.55,
+              borderTop: "1px solid rgba(255,255,255,.14)",
+              paddingTop: 14,
+            }}
+          >
             <div>{inst.address}</div>
-            <div>{inst.phone} · {inst.email}</div>
+            <div>
+              {inst.phone} · {inst.email}
+            </div>
             <div>{inst.serviceHours}</div>
           </div>
         </aside>
@@ -139,7 +140,8 @@ export default async function InstitutionAdminLoginPage({ params }: Props) {
             Login Admin {inst.shortName}
           </h1>
           <p className={styles.lead}>
-            Masuk menggunakan akun administrator khusus <strong>{inst.shortName}</strong> untuk memverifikasi berkas dan memproses permohonan.
+            Masuk menggunakan akun administrator khusus <strong>{inst.shortName}</strong> untuk memverifikasi
+            berkas dan memproses permohonan.
           </p>
 
           {auth && (
@@ -153,11 +155,28 @@ export default async function InstitutionAdminLoginPage({ params }: Props) {
 
           <AdminLoginForm institutionId={institution} placeholderUsername={inst.defaultAdminUsername} />
 
-          <div style={{ marginTop: 20, paddingTop: 14, borderTop: "1px solid #e2e8dd", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, fontSize: 12.5 }}>
-            <Link href={`/masuk?peran=admin&instansi=${institution}`} style={{ color: "#214f3e", fontWeight: 650 }}>
+          <div
+            style={{
+              marginTop: 20,
+              paddingTop: 14,
+              borderTop: "1px solid #e2e8dd",
+              display: "flex",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 10,
+              fontSize: 12.5,
+            }}
+          >
+            <Link
+              href={`/masuk?peran=admin&instansi=${institution}`}
+              style={{ color: "#214f3e", fontWeight: 650 }}
+            >
               ← Portal Masuk Terpadu
             </Link>
-            <Link href="/layanan" style={{ color: "#52645a", display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <Link
+              href="/layanan"
+              style={{ color: "#52645a", display: "inline-flex", alignItems: "center", gap: 4 }}
+            >
               <MapPin size={13} /> Direktori layanan
             </Link>
           </div>

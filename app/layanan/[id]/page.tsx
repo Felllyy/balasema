@@ -1,7 +1,16 @@
-import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import platformStyles from "@/components/platform/platform.module.css";
+import ServiceApplicationForm from "@/components/platform/ServiceApplicationForm";
+import {
+  ApplicationStatusBadge,
+  formatDateTime,
+  StageProgressTimeline,
+} from "@/components/platform/SharedUI";
+import { serviceIcons } from "@/components/services/service-icons";
+import styles from "@/components/services/services.module.css";
+import { loadGuide } from "@/controllers/Guide";
+import { findService, formatVerificationDate, services } from "@/data/catalog";
+import { homePathForAuth } from "@/lib/auth/types";
+import { institutions } from "@/lib/platform/institutions";
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,16 +30,9 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
-import { findService, formatVerificationDate, services } from "@/data/catalog";
-import { serviceIcons } from "@/components/services/service-icons";
-import styles from "@/components/services/services.module.css";
-import platformStyles from "@/components/platform/platform.module.css";
-import ServiceApplicationForm from "@/components/platform/ServiceApplicationForm";
-import { ApplicationStatusBadge, formatDateTime, StageProgressTimeline } from "@/components/platform/SharedUI";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { canManageInstitution, homePathForAuth, isAdminRole } from "@/lib/auth/types";
-import { institutions, resolveWorkflowStages } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, listBusinesses, listCitizenApplications } from "@/lib/platform/store";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -48,22 +50,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : { title: "Panduan tidak ditemukan" };
 }
 
-export default async function GuidePage({ params }: Props) {
-  await ensureLocalPlatformSeed();
-  const [{ id }, auth] = await Promise.all([params, getCurrentAuth()]);
-  const service = findService(id);
-  if (!service) notFound();
-
+export default async function GuidePage(props: Parameters<typeof loadGuide>[0]) {
+  const model = await loadGuide(props);
+  const {
+    auth,
+    service,
+    institution,
+    defaultStages,
+    isCitizen,
+    isAdmin,
+    canManageThisService,
+    businesses,
+    existingApps,
+    loginReturn,
+  } = model;
   const Icon = serviceIcons[service.buildingId];
-  const institution = institutions[service.institutionId];
-  const defaultStages = resolveWorkflowStages(service.id, "rendah");
-  const isCitizen = auth?.role === "warga";
-  const isAdmin = isAdminRole(auth);
-  const canManageThisService = canManageInstitution(auth, service.institutionId);
-  const businesses = isCitizen && auth ? listBusinesses(auth.id) : [];
-  const existingApps = isCitizen && auth ? listCitizenApplications(auth.id, service.id) : [];
-  const loginReturn = `/akun?kembali=${encodeURIComponent(`/layanan/${service.id}`)}`;
-
   return (
     <main className={styles.page} id="main-content" data-service={service.id}>
       <nav aria-label="Jejak navigasi" className={styles.breadcrumb}>
@@ -180,7 +181,15 @@ export default async function GuidePage({ params }: Props) {
               <div className={platformStyles.card}>
                 {canManageThisService ? (
                   <>
-                    <strong style={{ fontSize: 16, color: "#183e31", display: "flex", alignItems: "center", gap: 8 }}>
+                    <strong
+                      style={{
+                        fontSize: 16,
+                        color: "#183e31",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
                       <ShieldCheck size={18} /> Layanan Dalam Kewenangan {institution.shortName}
                     </strong>
                     <p style={{ fontSize: 14, color: "#52645a", margin: "8px 0 16px" }}>
@@ -193,7 +202,15 @@ export default async function GuidePage({ params }: Props) {
                   </>
                 ) : (
                   <>
-                    <strong style={{ fontSize: 16, color: "#5b4827", display: "flex", alignItems: "center", gap: 8 }}>
+                    <strong
+                      style={{
+                        fontSize: 16,
+                        color: "#5b4827",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
                       <Lock size={17} /> Mode Informasi Publik · Di Luar Kewenangan Instansi
                     </strong>
                     <p style={{ fontSize: 14, color: "#52645a", margin: "8px 0 16px" }}>
@@ -213,8 +230,8 @@ export default async function GuidePage({ params }: Props) {
                   Masuk dengan akun UMKM untuk mengajukan layanan
                 </strong>
                 <p style={{ fontSize: 14, color: "#52645a", margin: "8px 0 16px" }}>
-                  Setelah masuk, Anda dapat mendaftarkan profil UMKM, mengunggah berkas persyaratan,
-                  memantau perkembangan verifikasi, dan mengunduh dokumen terbit di Dasbor UMKM.
+                  Setelah masuk, Anda dapat mendaftarkan profil UMKM, mengunggah berkas persyaratan, memantau
+                  perkembangan verifikasi, dan mengunduh dokumen terbit di Dasbor UMKM.
                 </p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                   <Link href={loginReturn} className={platformStyles.primary}>
@@ -255,8 +272,8 @@ export default async function GuidePage({ params }: Props) {
                           {app.id} · {app.businessName}
                         </div>
                         <div style={{ fontSize: 13, color: "#52645a", marginTop: 3 }}>
-                          Instansi aktif: <strong>{institutions[app.currentInstitutionId].shortName}</strong> · Diperbarui{" "}
-                          {formatDateTime(app.updatedAt)}
+                          Instansi aktif: <strong>{institutions[app.currentInstitutionId].shortName}</strong>{" "}
+                          · Diperbarui {formatDateTime(app.updatedAt)}
                         </div>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -268,7 +285,8 @@ export default async function GuidePage({ params }: Props) {
                 </div>
               ) : (
                 <p style={{ marginTop: 10 }}>
-                  Anda belum memiliki permohonan untuk layanan ini. Gunakan formulir di atas untuk memulai pengajuan.
+                  Anda belum memiliki permohonan untuk layanan ini. Gunakan formulir di atas untuk memulai
+                  pengajuan.
                 </p>
               )}
             </section>
@@ -323,13 +341,21 @@ export default async function GuidePage({ params }: Props) {
             <p className={styles.note}>{service.note}</p>
             {canManageThisService ? (
               <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <Link href={`/admin/${institution.id}`} className={platformStyles.primary} style={{ minHeight: 36, fontSize: 12 }}>
+                <Link
+                  href={`/admin/${institution.id}`}
+                  className={platformStyles.primary}
+                  style={{ minHeight: 36, fontSize: 12 }}
+                >
                   <ShieldCheck size={14} /> Dasbor {institution.shortName}
                 </Link>
               </div>
             ) : !auth ? (
               <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <Link href={`/masuk?peran=admin&instansi=${institution.id}`} className={platformStyles.secondary} style={{ minHeight: 36, fontSize: 12 }}>
+                <Link
+                  href={`/masuk?peran=admin&instansi=${institution.id}`}
+                  className={platformStyles.secondary}
+                  style={{ minHeight: 36, fontSize: 12 }}
+                >
                   <ShieldCheck size={14} /> Admin Login ({institution.shortName})
                 </Link>
               </div>

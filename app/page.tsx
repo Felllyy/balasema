@@ -1,6 +1,7 @@
-import Link from "next/link";
-import Image from "next/image";
-import { redirect } from "next/navigation";
+import Explorer from "@/components/home/Explorer";
+import { locations } from "@/components/world/locations";
+import { loadHome } from "@/controllers/Home";
+import { institutions } from "@/lib/platform/institutions";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -16,60 +17,27 @@ import {
   Store,
   Wheat,
 } from "lucide-react";
-import { buildings, findService } from "@/data/catalog";
-import { locations } from "@/components/world/locations";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { institutions } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, getScopedBuildingMapStats } from "@/lib/platform/store";
-import Explorer from "@/components/home/Explorer";
+import Image from "next/image";
+import Link from "next/link";
 import "./home.css";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ lokasi?: string | string[]; mode?: string | string[] }>;
-}) {
-  await ensureLocalPlatformSeed();
-  const [query, auth] = await Promise.all([searchParams, getCurrentAuth()]);
-  const rawLocation = typeof query.lokasi === "string" ? query.lokasi : null;
-  const initialLocation = rawLocation && Object.hasOwn(buildings, rawLocation) ? rawLocation : null;
-  const initialMode = query.mode === "eksplorasi" ? "explore" : "showcase";
-
-  // Central Authentication Portal is the mandatory entry point before entering the 3D village
-  if (!auth) {
-    if (initialLocation) {
-      redirect(`/masuk?kembali=${encodeURIComponent(`/?lokasi=${initialLocation}`)}`);
-    }
-    redirect("/masuk");
-  }
-
-  const initialStats =
-    auth.role === "super_admin"
-      ? getScopedBuildingMapStats({ role: "super_admin" })
-      : auth.role === "admin_instansi" && auth.institutionId
-        ? getScopedBuildingMapStats({ role: "admin_instansi", institutionId: auth.institutionId })
-        : auth.role === "warga"
-          ? getScopedBuildingMapStats({ role: "warga", ownerId: auth.id })
-          : getScopedBuildingMapStats({ role: "petugas" });
-
-  const adminInst =
-    auth.role === "admin_instansi" && auth.institutionId ? institutions[auth.institutionId] : null;
-  const adminServices = adminInst
-    ? adminInst.serviceIds
-        .map((id) => findService(id))
-        .filter((svc): svc is NonNullable<typeof svc> => Boolean(svc))
-    : [];
-
-  const nibService = findService("perizinan")!;
-  const umkmService = findService("umkm")!;
-  const panganService = findService("pangan")!;
-  const directoryIndexServices = (["halal", "informasi", "bangunan", "lingkungan"] as const)
-    .map((id) => findService(id)!)
-    .filter(Boolean);
-
+export default async function Home(props: Parameters<typeof loadHome>[0]) {
+  const model = await loadHome(props);
+  const {
+    auth,
+    initialLocation,
+    initialMode,
+    initialStats,
+    adminInst,
+    adminServices,
+    nibService,
+    umkmService,
+    panganService,
+    directoryIndexServices,
+  } = model;
   return (
     <main className="home-canvas-root">
       {/* FULL-VIEWPORT ARCHITECTURAL 3D CANVAS */}
@@ -210,9 +178,7 @@ export default async function Home({
                     </span>
                   </div>
                   <div className="lead-body">
-                    <span className="card-locale">
-                      {nibService.buildingName} · DPMPTSP
-                    </span>
+                    <span className="card-locale">{nibService.buildingName} · DPMPTSP</span>
                     <h3>Pendaftaran NIB & Pemetaan Risiko OSS</h3>
                     <p>{nibService.summary}</p>
                     <ul className="lead-checklist">
@@ -238,15 +204,14 @@ export default async function Home({
 
                 {/* Right Stacked Editorial Duo */}
                 <div className="editorial-duo">
-                  <Link href={umkmService.actions.guide} className="duo-card feature-umkm" data-animate="card" data-delay="90">
+                  <Link
+                    href={umkmService.actions.guide}
+                    className="duo-card feature-umkm"
+                    data-animate="card"
+                    data-delay="90"
+                  >
                     <div className="duo-art">
-                      <Image
-                        alt=""
-                        src="/world/umkm.webp"
-                        width={220}
-                        height={160}
-                        data-parallax="10"
-                      />
+                      <Image alt="" src="/world/umkm.webp" width={220} height={160} data-parallax="10" />
                     </div>
                     <div className="duo-body">
                       <span className="art-label-inline">
@@ -254,24 +219,21 @@ export default async function Home({
                       </span>
                       <h3>Pendampingan UMKM</h3>
                       <p>{umkmService.summary}</p>
-                      <span className="duo-meta">
-                        {umkmService.buildingName} · Dinas Koperasi & UMKM
-                      </span>
+                      <span className="duo-meta">{umkmService.buildingName} · Dinas Koperasi & UMKM</span>
                     </div>
                     <span className="card-arrow">
                       <ArrowUpRight size={18} />
                     </span>
                   </Link>
 
-                  <Link href={panganService.actions.guide} className="duo-card feature-pangan" data-animate="card" data-delay="170">
+                  <Link
+                    href={panganService.actions.guide}
+                    className="duo-card feature-pangan"
+                    data-animate="card"
+                    data-delay="170"
+                  >
                     <div className="duo-art">
-                      <Image
-                        alt=""
-                        src="/world/pangan.webp"
-                        width={220}
-                        height={160}
-                        data-parallax="10"
-                      />
+                      <Image alt="" src="/world/pangan.webp" width={220} height={160} data-parallax="10" />
                     </div>
                     <div className="duo-body">
                       <span className="art-label-inline">
@@ -279,9 +241,7 @@ export default async function Home({
                       </span>
                       <h3>Panduan SPP-IRT</h3>
                       <p>{panganService.summary}</p>
-                      <span className="duo-meta">
-                        {panganService.buildingName} · Dinas Kesehatan
-                      </span>
+                      <span className="duo-meta">{panganService.buildingName} · Dinas Kesehatan</span>
                     </div>
                     <span className="card-arrow">
                       <ArrowUpRight size={18} />
@@ -291,7 +251,11 @@ export default async function Home({
               </div>
 
               {/* ARCHITECTURAL INDEX ROWS (Buildings 04–07) */}
-              <div className="village-index" aria-label="Gedung layanan lainnya di Desa Civitown" data-animate="rise">
+              <div
+                className="village-index"
+                aria-label="Gedung layanan lainnya di Desa Civitown"
+                data-animate="rise"
+              >
                 {directoryIndexServices.map((svc, idx) => {
                   const site = locations[svc.buildingId];
                   const inst = institutions[svc.institutionId];

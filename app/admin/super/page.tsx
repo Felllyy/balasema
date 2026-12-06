@@ -1,7 +1,10 @@
-import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { ApplicationStatusBadge, formatDateTime } from "@/components/platform/SharedUI";
+import styles from "@/components/platform/platform.module.css";
+import { loadSuperAdminDashboard } from "@/controllers/SuperAdminDashboard";
+import { unifiedLogoutAction } from "@/lib/auth/actions";
+import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
+import { institutionList, institutions, riskLevelLabels } from "@/lib/platform/institutions";
+import { getInstitutionMapTotals } from "@/lib/platform/store";
 import {
   ArrowRight,
   ChevronRight,
@@ -14,31 +17,23 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { unifiedLogoutAction } from "@/lib/auth/actions";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
-import { institutionList, institutions, riskLevelLabels } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, getInstitutionMapTotals, getSuperAdminOverview } from "@/lib/platform/store";
-import { ApplicationStatusBadge, formatDateTime } from "@/components/platform/SharedUI";
-import styles from "@/components/platform/platform.module.css";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Dasbor Super Admin",
-  description: "Pusat kendali lintas 5 instansi pemerintah, pemantauan antrean perizinan, dan audit sistem CIVITOWN.",
+  description:
+    "Pusat kendali lintas 5 instansi pemerintah, pemantauan antrean perizinan, dan audit sistem CIVITOWN.",
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export default async function SuperAdminDashboardPage() {
-  await ensureLocalPlatformSeed();
-  const auth = await getCurrentAuth();
-
-  if (!auth) {
-    redirect("/masuk?peran=super");
-  }
-
-  if (auth.role !== "super_admin") {
+  const model = await loadSuperAdminDashboard();
+  if (model.screen === "restricted") {
+    const { auth } = model;
     return (
       <main className={styles.page}>
         <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
@@ -54,10 +49,12 @@ export default async function SuperAdminDashboardPage() {
             Akses Ditolak
           </h1>
           <p className={styles.lead} style={{ marginTop: 10 }}>
-            Anda saat ini masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}).
-            Dasbor Super Admin hanya dapat diakses oleh akun dengan kewenangan Super Admin CIVITOWN.
+            Anda saat ini masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}). Dasbor
+            Super Admin hanya dapat diakses oleh akun dengan kewenangan Super Admin CIVITOWN.
           </p>
-          <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
+          <div
+            style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}
+          >
             <Link href={homePathForAuth(auth)} className={styles.primary}>
               Kembali ke Workspace Anda
             </Link>
@@ -69,9 +66,7 @@ export default async function SuperAdminDashboardPage() {
       </main>
     );
   }
-
-  const data = getSuperAdminOverview();
-
+  const { auth, data } = model;
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -87,8 +82,8 @@ export default async function SuperAdminDashboardPage() {
           </span>
           <h1>Kendali Lintas Instansi.</h1>
           <p>
-            Pengawasan terpadu 5 instansi pemerintah CIVITOWN, pemantauan antrean perizinan UMKM, dan
-            jejak audit keamanan sistem.
+            Pengawasan terpadu 5 instansi pemerintah CIVITOWN, pemantauan antrean perizinan UMKM, dan jejak
+            audit keamanan sistem.
           </p>
         </div>
         <div className={styles.heroActions}>
@@ -130,7 +125,14 @@ export default async function SuperAdminDashboardPage() {
 
       <section style={{ marginBottom: 26 }} aria-label="Ringkasan lima instansi pemerintah">
         <div className={styles.cardHeader} style={{ marginBottom: 14 }}>
-          <h2 style={{ fontFamily: "var(--font-display, Georgia, serif)", fontSize: 30, fontWeight: 400, color: "#183e31" }}>
+          <h2
+            style={{
+              fontFamily: "var(--font-display, Georgia, serif)",
+              fontSize: 30,
+              fontWeight: 400,
+              color: "#183e31",
+            }}
+          >
             Lima Instansi Aktif
           </h2>
           <Link href="/admin" className={styles.secondary} style={{ minHeight: 34, fontSize: 12 }}>
@@ -142,7 +144,9 @@ export default async function SuperAdminDashboardPage() {
             const stat = getInstitutionMapTotals(data.mapStats, inst.id);
             return (
               <article key={inst.id} className={styles.instCard}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
+                >
                   <span className={styles.instChip} style={{ backgroundColor: inst.color }}>
                     <Landmark size={12} /> {inst.code}
                   </span>
@@ -156,21 +160,53 @@ export default async function SuperAdminDashboardPage() {
                 </div>
                 <h3 style={{ fontSize: 18, color: "#183e31", lineHeight: 1.2 }}>{inst.shortName}</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
-                  <div style={{ background: "#f2f6eb", border: "1px solid #d5e0cd", borderRadius: 9, padding: "7px 10px" }}>
-                    <strong style={{ display: "block", fontSize: 17, fontFamily: "ui-monospace, monospace", color: "#183e31" }}>
+                  <div
+                    style={{
+                      background: "#f2f6eb",
+                      border: "1px solid #d5e0cd",
+                      borderRadius: 9,
+                      padding: "7px 10px",
+                    }}
+                  >
+                    <strong
+                      style={{
+                        display: "block",
+                        fontSize: 17,
+                        fontFamily: "ui-monospace, monospace",
+                        color: "#183e31",
+                      }}
+                    >
                       {String(stat?.pendingApplications ?? 0).padStart(2, "0")}
                     </strong>
                     <span style={{ fontSize: 11, color: "#52645a" }}>Menunggu</span>
                   </div>
-                  <div style={{ background: "#f2f6eb", border: "1px solid #d5e0cd", borderRadius: 9, padding: "7px 10px" }}>
-                    <strong style={{ display: "block", fontSize: 17, fontFamily: "ui-monospace, monospace", color: "#183e31" }}>
+                  <div
+                    style={{
+                      background: "#f2f6eb",
+                      border: "1px solid #d5e0cd",
+                      borderRadius: 9,
+                      padding: "7px 10px",
+                    }}
+                  >
+                    <strong
+                      style={{
+                        display: "block",
+                        fontSize: 17,
+                        fontFamily: "ui-monospace, monospace",
+                        color: "#183e31",
+                      }}
+                    >
                       {String(stat?.documentsToReview ?? 0).padStart(2, "0")}
                     </strong>
                     <span style={{ fontSize: 11, color: "#52645a" }}>Berkas</span>
                   </div>
                 </div>
                 <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", gap: 8 }}>
-                  <Link href={`/admin/${inst.id}`} className={styles.primary} style={{ flex: 1, minHeight: 36, fontSize: 12.5 }}>
+                  <Link
+                    href={`/admin/${inst.id}`}
+                    className={styles.primary}
+                    style={{ flex: 1, minHeight: 36, fontSize: 12.5 }}
+                  >
                     Kelola Dasbor <ArrowRight size={14} />
                   </Link>
                   <Link

@@ -1,25 +1,19 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight, Compass, Map } from "lucide-react";
 import Directory from "@/components/services/Directory";
 import styles from "@/components/services/services.module.css";
+import { loadDirectory } from "@/controllers/Directory";
+import { ChevronRight, Compass, Map } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Direktori Layanan",
-  description: "Temukan panduan NIB, pendampingan UMKM, SPP-IRT, sertifikasi halal, dan rujukan resmi untuk usaha Anda.",
+  description:
+    "Temukan panduan NIB, pendampingan UMKM, SPP-IRT, sertifikasi halal, dan rujukan resmi untuk usaha Anda.",
 };
 
-type Search = Record<string, string | string[] | undefined>;
-
-export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const query = await searchParams;
-  const initial = new URLSearchParams();
-  for (const key of ["q", "instansi", "kategori"]) {
-    const entry = query[key];
-    const value = Array.isArray(entry) ? entry[0] : entry;
-    if (value) initial.set(key, value);
-  }
-
+export default async function DirectoryPage(props: Parameters<typeof loadDirectory>[0]) {
+  const model = await loadDirectory(props);
+  const { initial } = model;
   return (
     <main className={styles.page} id="main-content">
       <nav aria-label="Jejak navigasi" className={styles.breadcrumb} data-animate="rise" data-delay="0">
@@ -37,8 +31,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
             Direktori layanan<span>.</span>
           </h1>
           <p>
-            Pilih panduan sesuai kebutuhan usaha Anda, dari mengurus NIB hingga menyiapkan
-            sertifikasi produk dan perizinan teknis lintas instansi.
+            Pilih panduan sesuai kebutuhan usaha Anda, dari mengurus NIB hingga menyiapkan sertifikasi produk
+            dan perizinan teknis lintas instansi.
           </p>
         </div>
         <Link href="/" className={styles.mapLink} data-animate="rise" data-delay="120">

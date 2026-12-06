@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { loadMapStats } from "@/controllers/mapStats";
 import { getCurrentAuth } from "@/lib/auth/session";
-import { ensureLocalPlatformSeed, getScopedBuildingMapStats } from "@/lib/platform/store";
+import { ensureLocalPlatformSeed } from "@/lib/platform/store";
+import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,14 +16,7 @@ export async function GET() {
     );
   }
 
-  const stats =
-    auth.role === "super_admin"
-      ? getScopedBuildingMapStats({ role: "super_admin" })
-      : auth.role === "admin_instansi" && auth.institutionId
-        ? getScopedBuildingMapStats({ role: "admin_instansi", institutionId: auth.institutionId })
-        : auth.role === "warga"
-          ? getScopedBuildingMapStats({ role: "warga", ownerId: auth.id })
-          : getScopedBuildingMapStats({ role: "petugas" });
+  const stats = loadMapStats(auth);
 
   return NextResponse.json(
     {

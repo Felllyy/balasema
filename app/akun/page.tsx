@@ -1,30 +1,31 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight, BadgeCheck, Compass, Landmark, LogOut, MessagesSquare, ShieldCheck, UserRound } from "lucide-react";
 import { AccountForm } from "@/components/assistance/Forms";
 import { Breadcrumb } from "@/components/assistance/Shared";
 import styles from "@/components/assistance/assistance.module.css";
-import { unifiedLogoutAction } from "@/lib/auth/actions";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
-import { returnPath } from "@/lib/assistance/session";
+import { loadAccount } from "@/controllers/Account";
 import { logoutAction } from "@/lib/assistance/actions";
-import { listRequests } from "@/lib/assistance/store";
+import { unifiedLogoutAction } from "@/lib/auth/actions";
+import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Compass,
+  Landmark,
+  LogOut,
+  MessagesSquare,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Akun" };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export default async function AccountPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ mode?: string; kembali?: string }>;
-}) {
-  const [auth, query] = await Promise.all([getCurrentAuth(), searchParams]);
-  const back = returnPath(query.kembali);
-  const register = query.mode === "daftar";
-
-  if (auth && (auth.role === "admin_instansi" || auth.role === "super_admin")) {
+export default async function AccountPage(props: Parameters<typeof loadAccount>[0]) {
+  const model = await loadAccount(props);
+  if (model.screen === "administrator") {
+    const { auth } = model;
     return (
       <main className={styles.page}>
         <Breadcrumb current="Akun" />
@@ -55,7 +56,9 @@ export default async function AccountPage({
         <div className={styles.profileNext}>
           <ShieldCheck size={22} />
           <div>
-            <h2>{auth.role === "super_admin" ? "Dasbor Super Admin" : `Dasbor ${auth.institutionShortName}`}</h2>
+            <h2>
+              {auth.role === "super_admin" ? "Dasbor Super Admin" : `Dasbor ${auth.institutionShortName}`}
+            </h2>
             <p>Kelola antrean permohonan, verifikasi berkas, dan tindak lanjut sesuai kewenangan Anda.</p>
           </div>
           <Link className={styles.primary} href={homePathForAuth(auth)}>
@@ -75,14 +78,8 @@ export default async function AccountPage({
       </main>
     );
   }
-
-  if (auth && (auth.role === "warga" || auth.role === "petugas")) {
-    const requests = listRequests({
-      id: auth.id,
-      username: auth.username,
-      name: auth.name,
-      role: auth.role,
-    });
+  if (model.screen === "member") {
+    const { auth, requests } = model;
     return (
       <main className={styles.page}>
         <Breadcrumb current="Akun" />
@@ -137,8 +134,7 @@ export default async function AccountPage({
       </main>
     );
   }
-
-  const switchUrl = "/akun?" + new URLSearchParams({ mode: register ? "masuk" : "daftar", kembali: back });
+  const { back, register, switchUrl } = model;
   return (
     <main className={styles.page}>
       <Breadcrumb current="Akun" />

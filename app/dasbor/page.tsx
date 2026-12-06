@@ -1,6 +1,16 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import BusinessForm from "@/components/platform/BusinessForm";
+import {
+  ApplicationStatusBadge,
+  DocumentStatusBadge,
+  formatDateOnly,
+  formatDateTime,
+} from "@/components/platform/SharedUI";
+import styles from "@/components/platform/platform.module.css";
+import { loadCitizenDashboard } from "@/controllers/CitizenDashboard";
+import { services } from "@/data/catalog";
+import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
+import { markNotificationsReadAction } from "@/lib/platform/actions";
+import { businessScaleLabels, institutions, riskLevelLabels } from "@/lib/platform/institutions";
 import {
   ArrowRight,
   Bell,
@@ -19,50 +29,21 @@ import {
   Radar,
   ShieldAlert,
 } from "lucide-react";
-import { services } from "@/data/catalog";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
-import { markNotificationsReadAction } from "@/lib/platform/actions";
-import {
-  businessScaleLabels,
-  institutions,
-  riskLevelLabels,
-} from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, getCitizenDashboardOverview } from "@/lib/platform/store";
-import BusinessForm from "@/components/platform/BusinessForm";
-import {
-  ApplicationStatusBadge,
-  DocumentStatusBadge,
-  formatDateOnly,
-  formatDateTime,
-} from "@/components/platform/SharedUI";
-import styles from "@/components/platform/platform.module.css";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Dasbor UMKM",
-  description: "Kelola profil UMKM, ajukan perizinan berusaha, lacak progres verifikasi instansi, dan unduh dokumen terbit.",
+  description:
+    "Kelola profil UMKM, ajukan perizinan berusaha, lacak progres verifikasi instansi, dan unduh dokumen terbit.",
 };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type TabId = "ringkasan" | "usaha" | "layanan" | "pelacakan" | "dokumen" | "notifikasi";
-
-const validTabs: TabId[] = ["ringkasan", "usaha", "layanan", "pelacakan", "dokumen", "notifikasi"];
-
-export default async function CitizenDashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tab?: string }>;
-}) {
-  await ensureLocalPlatformSeed();
-  const [auth, query] = await Promise.all([getCurrentAuth(), searchParams]);
-  if (!auth) {
-    redirect("/akun?kembali=%2Fdasbor");
-  }
-  if (auth.role === "petugas") {
-    redirect("/pendampingan");
-  }
-  if (auth.role !== "warga") {
+export default async function CitizenDashboardPage(props: Parameters<typeof loadCitizenDashboard>[0]) {
+  const model = await loadCitizenDashboard(props);
+  if (model.screen === "restricted") {
+    const { auth } = model;
     return (
       <main className={styles.page}>
         <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
@@ -78,11 +59,13 @@ export default async function CitizenDashboardPage({
             Dasbor Khusus Pelaku UMKM
           </h1>
           <p className={styles.lead} style={{ marginTop: 10 }}>
-            Anda sedang masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}).
-            Dasbor UMKM diperuntukkan bagi masyarakat/pelaku usaha. Gunakan workspace instansi Anda untuk
-            memproses permohonan.
+            Anda sedang masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}). Dasbor UMKM
+            diperuntukkan bagi masyarakat/pelaku usaha. Gunakan workspace instansi Anda untuk memproses
+            permohonan.
           </p>
-          <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
+          <div
+            style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}
+          >
             <Link href={homePathForAuth(auth)} className={styles.primary}>
               Kembali ke Dasbor Anda
             </Link>
@@ -94,15 +77,7 @@ export default async function CitizenDashboardPage({
       </main>
     );
   }
-
-  const account = auth;
-
-  const activeTab: TabId = validTabs.includes(query.tab as TabId)
-    ? (query.tab as TabId)
-    : "ringkasan";
-
-  const data = getCitizenDashboardOverview(account.id);
-
+  const { account, activeTab, data } = model;
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -118,7 +93,8 @@ export default async function CitizenDashboardPage({
           </span>
           <h1>Halo, {account.name}.</h1>
           <p>
-            Kelola profil usaha, ajukan perizinan lintas instansi, pantau status verifikasi, dan unduh dokumen resmi Anda di satu tempat.
+            Kelola profil usaha, ajukan perizinan lintas instansi, pantau status verifikasi, dan unduh dokumen
+            resmi Anda di satu tempat.
           </p>
         </div>
         <div className={styles.heroActions}>
@@ -149,7 +125,12 @@ export default async function CitizenDashboardPage({
           <small>Disetujui / Terbit</small>
           <strong>{data.counts.approved}</strong>
         </div>
-        <div className={styles.statCard} data-tone={data.counts.revision > 0 ? "warn" : undefined} data-animate="card" data-delay="180">
+        <div
+          className={styles.statCard}
+          data-tone={data.counts.revision > 0 ? "warn" : undefined}
+          data-animate="card"
+          data-delay="180"
+        >
           <small>Perlu Revisi</small>
           <strong>{data.counts.revision}</strong>
         </div>
@@ -191,8 +172,14 @@ export default async function CitizenDashboardPage({
           <div>
             <section className={styles.card} data-animate="rise">
               <div className={styles.cardHeader}>
-                <h2><Radar size={19} /> Permohonan Terbaru</h2>
-                <Link href="/dasbor?tab=pelacakan" className={styles.secondary} style={{ minHeight: 34, fontSize: 12 }}>
+                <h2>
+                  <Radar size={19} /> Permohonan Terbaru
+                </h2>
+                <Link
+                  href="/dasbor?tab=pelacakan"
+                  className={styles.secondary}
+                  style={{ minHeight: 34, fontSize: 12 }}
+                >
                   Lihat semua <ArrowRight size={14} />
                 </Link>
               </div>
@@ -217,9 +204,15 @@ export default async function CitizenDashboardPage({
                           </td>
                           <td>{app.businessName}</td>
                           <td>{institutions[app.currentInstitutionId].shortName}</td>
-                          <td><ApplicationStatusBadge status={app.status} /></td>
                           <td>
-                            <Link href={`/dasbor/permohonan/${app.id}`} className={styles.secondary} style={{ minHeight: 32, padding: "5px 10px", fontSize: 12 }}>
+                            <ApplicationStatusBadge status={app.status} />
+                          </td>
+                          <td>
+                            <Link
+                              href={`/dasbor/permohonan/${app.id}`}
+                              className={styles.secondary}
+                              style={{ minHeight: 32, padding: "5px 10px", fontSize: 12 }}
+                            >
                               Lacak <ArrowRight size={13} />
                             </Link>
                           </td>
@@ -232,16 +225,26 @@ export default async function CitizenDashboardPage({
                 <div className={styles.empty}>
                   <FilePlus2 size={28} strokeWidth={1.5} />
                   <strong>Belum ada permohonan izin</strong>
-                  <p>Daftarkan profil UMKM Anda lalu ajukan layanan NIB, SPP-IRT, SPPL, PBG, atau pendampingan.</p>
-                  <Link href="/dasbor?tab=layanan" className={styles.primary}>Mulai ajukan layanan</Link>
+                  <p>
+                    Daftarkan profil UMKM Anda lalu ajukan layanan NIB, SPP-IRT, SPPL, PBG, atau pendampingan.
+                  </p>
+                  <Link href="/dasbor?tab=layanan" className={styles.primary}>
+                    Mulai ajukan layanan
+                  </Link>
                 </div>
               )}
             </section>
 
             <section className={styles.card} data-animate="rise" data-delay="70">
               <div className={styles.cardHeader}>
-                <h2><FileBadge2 size={19} /> Dokumen Resmi Terbit ({data.issuedDocuments.length})</h2>
-                <Link href="/dasbor?tab=dokumen" className={styles.secondary} style={{ minHeight: 34, fontSize: 12 }}>
+                <h2>
+                  <FileBadge2 size={19} /> Dokumen Resmi Terbit ({data.issuedDocuments.length})
+                </h2>
+                <Link
+                  href="/dasbor?tab=dokumen"
+                  className={styles.secondary}
+                  style={{ minHeight: 34, fontSize: 12 }}
+                >
                   Pusat dokumen <ArrowRight size={14} />
                 </Link>
               </div>
@@ -251,12 +254,17 @@ export default async function CitizenDashboardPage({
                     <div>
                       <strong style={{ fontSize: 14.5, color: "#183e31" }}>{doc.title}</strong>
                       <div style={{ fontSize: 12.5, color: "#52645a", marginTop: 3 }}>
-                        No. <span className={styles.mono}>{doc.documentNumber}</span> · {institutions[doc.institutionId].shortName} · Berlaku s.d.{" "}
+                        No. <span className={styles.mono}>{doc.documentNumber}</span> ·{" "}
+                        {institutions[doc.institutionId].shortName} · Berlaku s.d.{" "}
                         {formatDateOnly(doc.validUntil)}
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <a href={`/api/issued/${doc.id}?download=1`} className={styles.primary} style={{ minHeight: 34, fontSize: 12 }}>
+                      <a
+                        href={`/api/issued/${doc.id}?download=1`}
+                        className={styles.primary}
+                        style={{ minHeight: 34, fontSize: 12 }}
+                      >
                         <Download size={14} /> Unduh
                       </a>
                     </div>
@@ -264,7 +272,8 @@ export default async function CitizenDashboardPage({
                 ))
               ) : (
                 <p className={styles.lead} style={{ marginBottom: 0 }}>
-                  Dokumen resmi atau surat rekomendasi yang telah diterbitkan instansi akan muncul di sini dan siap diunduh.
+                  Dokumen resmi atau surat rekomendasi yang telah diterbitkan instansi akan muncul di sini dan
+                  siap diunduh.
                 </p>
               )}
             </section>
@@ -273,7 +282,9 @@ export default async function CitizenDashboardPage({
           <aside>
             <section className={styles.cardMuted} data-animate="card" data-delay="50">
               <div className={styles.cardHeader}>
-                <h2><BriefcaseBusiness size={18} /> Usaha Terdaftar ({data.businesses.length})</h2>
+                <h2>
+                  <BriefcaseBusiness size={18} /> Usaha Terdaftar ({data.businesses.length})
+                </h2>
                 <Link href="/dasbor?tab=usaha" style={{ fontSize: 12.5, fontWeight: 650, color: "#825b39" }}>
                   Kelola
                 </Link>
@@ -281,12 +292,29 @@ export default async function CitizenDashboardPage({
               {data.businesses.length ? (
                 <div style={{ display: "grid", gap: 10 }}>
                   {data.businesses.map((biz) => (
-                    <div key={biz.id} style={{ background: "#fcfaf4", border: "1px solid rgba(128, 118, 100, 0.22)", borderRadius: 14, padding: 14 }}>
+                    <div
+                      key={biz.id}
+                      style={{
+                        background: "#fcfaf4",
+                        border: "1px solid rgba(128, 118, 100, 0.22)",
+                        borderRadius: 14,
+                        padding: 14,
+                      }}
+                    >
                       <strong style={{ fontSize: 14.5, color: "#1c241f" }}>{biz.name}</strong>
                       <div style={{ fontSize: 12, color: "#5b574e", marginTop: 3 }}>
                         {biz.category} · KBLI {biz.kbliCode} ({riskLevelLabels[biz.riskLevel]})
                       </div>
-                      <div style={{ fontSize: 12, color: "#5b574e", marginTop: 4, display: "flex", alignItems: "center", gap: 5 }}>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: "#5b574e",
+                          marginTop: 4,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 5,
+                        }}
+                      >
                         <MapPin size={12} /> {biz.address}
                       </div>
                     </div>
@@ -294,8 +322,14 @@ export default async function CitizenDashboardPage({
                 </div>
               ) : (
                 <div style={{ fontSize: 13.5, color: "#5b574e" }}>
-                  <p style={{ marginBottom: 12 }}>Belum ada usaha terdaftar. Daftarkan usaha Anda untuk mempercepat pengajuan izin.</p>
-                  <Link href="/dasbor?tab=usaha" className={styles.primary} style={{ minHeight: 36, fontSize: 12.5 }}>
+                  <p style={{ marginBottom: 12 }}>
+                    Belum ada usaha terdaftar. Daftarkan usaha Anda untuk mempercepat pengajuan izin.
+                  </p>
+                  <Link
+                    href="/dasbor?tab=usaha"
+                    className={styles.primary}
+                    style={{ minHeight: 36, fontSize: 12.5 }}
+                  >
                     Daftarkan Usaha UMKM
                   </Link>
                 </div>
@@ -304,8 +338,13 @@ export default async function CitizenDashboardPage({
 
             <section className={styles.card} data-animate="card" data-delay="110">
               <div className={styles.cardHeader}>
-                <h2><Bell size={18} /> Notifikasi Terbaru</h2>
-                <Link href="/dasbor?tab=notifikasi" style={{ fontSize: 12.5, fontWeight: 650, color: "#825b39" }}>
+                <h2>
+                  <Bell size={18} /> Notifikasi Terbaru
+                </h2>
+                <Link
+                  href="/dasbor?tab=notifikasi"
+                  style={{ fontSize: 12.5, fontWeight: 650, color: "#825b39" }}
+                >
                   Semua
                 </Link>
               </div>
@@ -315,10 +354,21 @@ export default async function CitizenDashboardPage({
                     <div key={n.id} className={styles.notifItem} data-unread={n.isRead === 0}>
                       <strong style={{ fontSize: 13, color: "#1c241f" }}>{n.title}</strong>
                       <p style={{ fontSize: 12.5, color: "#5b574e", marginTop: 3 }}>{n.message}</p>
-                      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 11, color: "#6d685e" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          marginTop: 6,
+                          fontSize: 11,
+                          color: "#6d685e",
+                        }}
+                      >
                         <span>{formatDateTime(n.createdAt)}</span>
                         {n.applicationId && (
-                          <Link href={`/dasbor/permohonan/${n.applicationId}`} style={{ fontWeight: 650, color: "#825b39" }}>
+                          <Link
+                            href={`/dasbor/permohonan/${n.applicationId}`}
+                            style={{ fontWeight: 650, color: "#825b39" }}
+                          >
                             Buka detail →
                           </Link>
                         )}
@@ -327,7 +377,9 @@ export default async function CitizenDashboardPage({
                   ))}
                 </div>
               ) : (
-                <p className={styles.lead} style={{ marginBottom: 0 }}>Belum ada notifikasi.</p>
+                <p className={styles.lead} style={{ marginBottom: 0 }}>
+                  Belum ada notifikasi.
+                </p>
               )}
             </section>
           </aside>
@@ -340,37 +392,95 @@ export default async function CitizenDashboardPage({
           <div>
             <section className={styles.card}>
               <div className={styles.cardHeader}>
-                <h2><BriefcaseBusiness size={19} /> Daftar Usaha UMKM Anda ({data.businesses.length})</h2>
+                <h2>
+                  <BriefcaseBusiness size={19} /> Daftar Usaha UMKM Anda ({data.businesses.length})
+                </h2>
               </div>
               {data.businesses.length ? (
                 <div style={{ display: "grid", gap: 14 }}>
                   {data.businesses.map((biz) => {
                     const bizDocs = data.documents.filter((d) => d.businessId === biz.id);
                     return (
-                      <article key={biz.id} style={{ border: "1px solid #d7dfd1", borderRadius: 14, padding: 18, background: "#fbfcf8" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                      <article
+                        key={biz.id}
+                        style={{
+                          border: "1px solid #d7dfd1",
+                          borderRadius: 14,
+                          padding: 18,
+                          background: "#fbfcf8",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: 10,
+                          }}
+                        >
                           <div>
-                            <span className={styles.mono} style={{ color: "#566b5e" }}>{biz.id}</span>
+                            <span className={styles.mono} style={{ color: "#566b5e" }}>
+                              {biz.id}
+                            </span>
                             <h3 style={{ fontSize: 18, color: "#183e31", marginTop: 2 }}>{biz.name}</h3>
                           </div>
                           <span className={styles.status}>{riskLevelLabels[biz.riskLevel]}</span>
                         </div>
-                        <dl className={styles.metaList} style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", marginTop: 12 }}>
-                          <div><dt>Kategori</dt><dd>{biz.category}</dd></div>
-                          <div><dt>Skala Usaha</dt><dd>{businessScaleLabels[biz.scale]}</dd></div>
-                          <div><dt>KBLI</dt><dd>{biz.kbliCode} — {biz.kbliTitle}</dd></div>
-                          <div><dt>Nomor NIB</dt><dd>{biz.nibNumber || "Belum tercatat"}</dd></div>
-                          <div style={{ gridColumn: "1 / -1" }}><dt>Lokasi Usaha</dt><dd>{biz.address}{biz.district ? `, ${biz.district}` : ""}</dd></div>
-                          <div style={{ gridColumn: "1 / -1" }}><dt>Deskripsi Usaha</dt><dd style={{ fontWeight: 450, color: "#44574d" }}>{biz.description}</dd></div>
+                        <dl
+                          className={styles.metaList}
+                          style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", marginTop: 12 }}
+                        >
+                          <div>
+                            <dt>Kategori</dt>
+                            <dd>{biz.category}</dd>
+                          </div>
+                          <div>
+                            <dt>Skala Usaha</dt>
+                            <dd>{businessScaleLabels[biz.scale]}</dd>
+                          </div>
+                          <div>
+                            <dt>KBLI</dt>
+                            <dd>
+                              {biz.kbliCode} — {biz.kbliTitle}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Nomor NIB</dt>
+                            <dd>{biz.nibNumber || "Belum tercatat"}</dd>
+                          </div>
+                          <div style={{ gridColumn: "1 / -1" }}>
+                            <dt>Lokasi Usaha</dt>
+                            <dd>
+                              {biz.address}
+                              {biz.district ? `, ${biz.district}` : ""}
+                            </dd>
+                          </div>
+                          <div style={{ gridColumn: "1 / -1" }}>
+                            <dt>Deskripsi Usaha</dt>
+                            <dd style={{ fontWeight: 450, color: "#44574d" }}>{biz.description}</dd>
+                          </div>
                         </dl>
-                        <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #e1e8db", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 12.5 }}>
+                        <div
+                          style={{
+                            marginTop: 12,
+                            paddingTop: 10,
+                            borderTop: "1px solid #e1e8db",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: 8,
+                            fontSize: 12.5,
+                          }}
+                        >
                           <span style={{ color: "#52645a" }}>{bizDocs.length} dokumen usaha terunggah</span>
                           <Link href="/dasbor?tab=layanan" style={{ fontWeight: 650, color: "#214f3e" }}>
                             Ajukan izin untuk usaha ini →
                           </Link>
                         </div>
                         <details style={{ marginTop: 12 }}>
-                          <summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 650, color: "#214f3e" }}>
+                          <summary
+                            style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 650, color: "#214f3e" }}
+                          >
                             Ubah profil usaha ini
                           </summary>
                           <div style={{ marginTop: 12 }}>
@@ -385,7 +495,9 @@ export default async function CitizenDashboardPage({
                 <div className={styles.empty}>
                   <BriefcaseBusiness size={28} strokeWidth={1.5} />
                   <strong>Belum ada profil usaha UMKM</strong>
-                  <p>Tambahkan profil usaha Anda melalui formulir di samping agar siap mengajukan perizinan.</p>
+                  <p>
+                    Tambahkan profil usaha Anda melalui formulir di samping agar siap mengajukan perizinan.
+                  </p>
                 </div>
               )}
             </section>
@@ -417,19 +529,41 @@ export default async function CitizenDashboardPage({
                   <h2 style={{ fontSize: 18, color: "#183e31", lineHeight: 1.25 }}>{svc.title}</h2>
                   <p style={{ fontSize: 13.5, color: "#52645a", lineHeight: 1.5 }}>{svc.summary}</p>
                   <div style={{ borderTop: "1px solid #e2e8dd", paddingTop: 10, marginTop: 4 }}>
-                    <strong style={{ fontSize: 11.5, color: "#435c4e", textTransform: "uppercase", letterSpacing: ".05em" }}>
+                    <strong
+                      style={{
+                        fontSize: 11.5,
+                        color: "#435c4e",
+                        textTransform: "uppercase",
+                        letterSpacing: ".05em",
+                      }}
+                    >
                       Daftar Dokumen Wajib
                     </strong>
-                    <ul style={{ listStyle: "none", padding: 0, margin: "7px 0 0", display: "grid", gap: 5, fontSize: 12.5, color: "#3d5247" }}>
+                    <ul
+                      style={{
+                        listStyle: "none",
+                        padding: 0,
+                        margin: "7px 0 0",
+                        display: "grid",
+                        gap: 5,
+                        fontSize: 12.5,
+                        color: "#3d5247",
+                      }}
+                    >
                       {svc.requiredDocuments.map((d) => (
                         <li key={d.code} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
                           <Check size={14} style={{ flexShrink: 0, marginTop: 2, color: inst.color }} />
-                          <span>{d.label}{d.required ? "" : " (Opsional)"}</span>
+                          <span>
+                            {d.label}
+                            {d.required ? "" : " (Opsional)"}
+                          </span>
                         </li>
                       ))}
                     </ul>
                   </div>
-                  <div style={{ marginTop: "auto", paddingTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <div
+                    style={{ marginTop: "auto", paddingTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}
+                  >
                     <Link href={svc.actions.apply} className={styles.primary} style={{ flex: 1 }}>
                       Mulai pengajuan <ArrowRight size={14} />
                     </Link>
@@ -445,8 +579,14 @@ export default async function CitizenDashboardPage({
       {activeTab === "pelacakan" && (
         <section className={styles.card}>
           <div className={styles.cardHeader}>
-            <h2><Radar size={19} /> Pelacakan Permohonan ({data.applications.length})</h2>
-            <Link href="/dasbor?tab=layanan" className={styles.primary} style={{ minHeight: 36, fontSize: 12.5 }}>
+            <h2>
+              <Radar size={19} /> Pelacakan Permohonan ({data.applications.length})
+            </h2>
+            <Link
+              href="/dasbor?tab=layanan"
+              className={styles.primary}
+              style={{ minHeight: 36, fontSize: 12.5 }}
+            >
               <FilePlus2 size={15} /> Permohonan baru
             </Link>
           </div>
@@ -470,14 +610,24 @@ export default async function CitizenDashboardPage({
                       <td className={styles.mono}>{app.id}</td>
                       <td>
                         <div style={{ fontWeight: 650, color: "#183e31" }}>{app.title}</div>
-                        <div style={{ fontSize: 12, color: "#52645a" }}>{app.businessName} · KBLI {app.kbliCode}</div>
+                        <div style={{ fontSize: 12, color: "#52645a" }}>
+                          {app.businessName} · KBLI {app.kbliCode}
+                        </div>
                       </td>
                       <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(app.submittedAt)}</td>
                       <td>{institutions[app.currentInstitutionId].shortName}</td>
-                      <td className={styles.mono}>{app.currentStageOrder}/{app.totalStages}</td>
-                      <td><ApplicationStatusBadge status={app.status} /></td>
+                      <td className={styles.mono}>
+                        {app.currentStageOrder}/{app.totalStages}
+                      </td>
                       <td>
-                        <Link href={`/dasbor/permohonan/${app.id}`} className={styles.secondary} style={{ minHeight: 32, padding: "5px 11px", fontSize: 12 }}>
+                        <ApplicationStatusBadge status={app.status} />
+                      </td>
+                      <td>
+                        <Link
+                          href={`/dasbor/permohonan/${app.id}`}
+                          className={styles.secondary}
+                          style={{ minHeight: 32, padding: "5px 11px", fontSize: 12 }}
+                        >
                           Lihat progres <ArrowRight size={13} />
                         </Link>
                       </td>
@@ -491,7 +641,9 @@ export default async function CitizenDashboardPage({
               <Radar size={28} strokeWidth={1.5} />
               <strong>Belum ada permohonan yang dilacak</strong>
               <p>Ajukan layanan perizinan UMKM Anda untuk melihat perjalanan verifikasi secara real-time.</p>
-              <Link href="/dasbor?tab=layanan" className={styles.primary}>Lihat layanan perizinan</Link>
+              <Link href="/dasbor?tab=layanan" className={styles.primary}>
+                Lihat layanan perizinan
+              </Link>
             </div>
           )}
         </section>
@@ -502,7 +654,9 @@ export default async function CitizenDashboardPage({
         <div className={styles.grid2}>
           <section className={styles.card}>
             <div className={styles.cardHeader}>
-              <h2><FileBadge2 size={19} /> Dokumen Resmi Terbit ({data.issuedDocuments.length})</h2>
+              <h2>
+                <FileBadge2 size={19} /> Dokumen Resmi Terbit ({data.issuedDocuments.length})
+              </h2>
             </div>
             {data.issuedDocuments.length ? (
               data.issuedDocuments.map((doc) => (
@@ -514,15 +668,26 @@ export default async function CitizenDashboardPage({
                       <span className={styles.mono}>{doc.verificationCode}</span>
                     </div>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>
-                      Diterbitkan oleh <strong>{institutions[doc.institutionId].shortName}</strong> pada {formatDateOnly(doc.issuedAt)} · Masa berlaku hingga{" "}
+                      Diterbitkan oleh <strong>{institutions[doc.institutionId].shortName}</strong> pada{" "}
+                      {formatDateOnly(doc.issuedAt)} · Masa berlaku hingga{" "}
                       <strong>{formatDateOnly(doc.validUntil)}</strong>
                     </div>
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    <a href={`/api/issued/${doc.id}`} target="_blank" rel="noopener noreferrer" className={styles.secondary} style={{ minHeight: 34, fontSize: 12 }}>
+                    <a
+                      href={`/api/issued/${doc.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.secondary}
+                      style={{ minHeight: 34, fontSize: 12 }}
+                    >
                       <ExternalLink size={13} /> Pratinjau
                     </a>
-                    <a href={`/api/issued/${doc.id}?download=1`} className={styles.primary} style={{ minHeight: 34, fontSize: 12 }}>
+                    <a
+                      href={`/api/issued/${doc.id}?download=1`}
+                      className={styles.primary}
+                      style={{ minHeight: 34, fontSize: 12 }}
+                    >
                       <Download size={13} /> Unduh
                     </a>
                   </div>
@@ -532,14 +697,19 @@ export default async function CitizenDashboardPage({
               <div className={styles.empty}>
                 <FileBadge2 size={26} strokeWidth={1.5} />
                 <strong>Belum ada dokumen terbit</strong>
-                <p>Dokumen atau surat rekomendasi resmi yang diterbitkan instansi akan tersedia untuk diunduh di sini.</p>
+                <p>
+                  Dokumen atau surat rekomendasi resmi yang diterbitkan instansi akan tersedia untuk diunduh
+                  di sini.
+                </p>
               </div>
             )}
           </section>
 
           <section className={styles.card}>
             <div className={styles.cardHeader}>
-              <h2><FolderOpen size={19} /> Berkas Terunggah ({data.documents.length})</h2>
+              <h2>
+                <FolderOpen size={19} /> Berkas Terunggah ({data.documents.length})
+              </h2>
             </div>
             {data.documents.length ? (
               data.documents.map((doc) => (
@@ -557,14 +727,20 @@ export default async function CitizenDashboardPage({
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <DocumentStatusBadge status={doc.status} />
-                    <a href={`/api/documents/${doc.id}`} className={styles.secondary} style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}>
+                    <a
+                      href={`/api/documents/${doc.id}`}
+                      className={styles.secondary}
+                      style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
+                    >
                       <Download size={13} />
                     </a>
                   </div>
                 </div>
               ))
             ) : (
-              <p className={styles.lead} style={{ marginBottom: 0 }}>Belum ada berkas yang diunggah.</p>
+              <p className={styles.lead} style={{ marginBottom: 0 }}>
+                Belum ada berkas yang diunggah.
+              </p>
             )}
           </section>
         </div>
@@ -574,7 +750,9 @@ export default async function CitizenDashboardPage({
       {activeTab === "notifikasi" && (
         <section className={styles.card}>
           <div className={styles.cardHeader}>
-            <h2><Bell size={19} /> Notifikasi & Pembaruan ({data.notifications.length})</h2>
+            <h2>
+              <Bell size={19} /> Notifikasi & Pembaruan ({data.notifications.length})
+            </h2>
             {data.counts.unreadNotifications > 0 && (
               <form action={markNotificationsReadAction}>
                 <button type="submit" className={styles.secondary} style={{ minHeight: 34, fontSize: 12 }}>
@@ -587,14 +765,19 @@ export default async function CitizenDashboardPage({
             <div className={styles.notifList}>
               {data.notifications.map((n) => (
                 <article key={n.id} className={styles.notifItem} data-unread={n.isRead === 0}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}
+                  >
                     <strong style={{ fontSize: 14, color: "#183e31" }}>{n.title}</strong>
                     <time style={{ fontSize: 11.5, color: "#5f7165" }}>{formatDateTime(n.createdAt)}</time>
                   </div>
                   <p style={{ fontSize: 13.5, color: "#44574d", marginTop: 4 }}>{n.message}</p>
                   {n.applicationId && (
                     <div style={{ marginTop: 8 }}>
-                      <Link href={`/dasbor/permohonan/${n.applicationId}`} style={{ fontSize: 12.5, fontWeight: 650, color: "#214f3e" }}>
+                      <Link
+                        href={`/dasbor/permohonan/${n.applicationId}`}
+                        style={{ fontSize: 12.5, fontWeight: 650, color: "#214f3e" }}
+                      >
                         Buka detail permohonan {n.applicationId} →
                       </Link>
                     </div>

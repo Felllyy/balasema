@@ -1,30 +1,25 @@
+import styles from "@/components/platform/platform.module.css";
+import { loadAdminPortalIndex } from "@/controllers/AdminPortalIndex";
+import { canManageInstitution, homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
+import { institutionList } from "@/lib/platform/institutions";
+import { getInstitutionMapTotals } from "@/lib/platform/store";
+import { ArrowRight, ChevronRight, Landmark, Lock, MapPin, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { ArrowRight, ChevronRight, Landmark, Lock, MapPin, ShieldAlert, ShieldCheck } from "lucide-react";
-import { getCurrentAuth } from "@/lib/auth/session";
-import { canManageInstitution, homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
-import { institutionList } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, getInstitutionMapTotals, getScopedBuildingMapStats } from "@/lib/platform/store";
-import styles from "@/components/platform/platform.module.css";
 
 export const metadata: Metadata = {
   title: "Portal Admin Instansi",
-  description: "Pilih instansi pemerintah CIVITOWN untuk masuk ke dasbor verifikasi dan pemrosesan perizinan sesuai kewenangan.",
+  description:
+    "Pilih instansi pemerintah CIVITOWN untuk masuk ke dasbor verifikasi dan pemrosesan perizinan sesuai kewenangan.",
 };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export default async function AdminPortalIndexPage() {
-  await ensureLocalPlatformSeed();
-  const auth = await getCurrentAuth();
-
-  if (!auth) {
-    redirect("/masuk?peran=admin");
-  }
-
-  if (auth.role !== "admin_instansi" && auth.role !== "super_admin") {
+  const model = await loadAdminPortalIndex();
+  if (model.screen === "restricted") {
+    const { auth } = model;
     return (
       <main className={styles.page}>
         <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
@@ -40,10 +35,12 @@ export default async function AdminPortalIndexPage() {
             Akses Portal Instansi Ditolak
           </h1>
           <p className={styles.lead} style={{ marginTop: 10 }}>
-            Anda masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}). Portal
-            administrasi instansi hanya diperuntukkan bagi Admin Instansi dan Super Admin CIVITOWN.
+            Anda masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}). Portal administrasi
+            instansi hanya diperuntukkan bagi Admin Instansi dan Super Admin CIVITOWN.
           </p>
-          <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
+          <div
+            style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}
+          >
             <Link href={homePathForAuth(auth)} className={styles.primary}>
               Kembali ke Workspace Anda
             </Link>
@@ -55,12 +52,7 @@ export default async function AdminPortalIndexPage() {
       </main>
     );
   }
-
-  const mapStats =
-    auth.role === "super_admin"
-      ? getScopedBuildingMapStats({ role: "super_admin" })
-      : getScopedBuildingMapStats({ role: "admin_instansi", institutionId: auth.institutionId! });
-
+  const { auth, mapStats } = model;
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -97,7 +89,9 @@ export default async function AdminPortalIndexPage() {
               className={styles.instCard}
               style={!allowed ? { opacity: 0.78, background: "#f5f7f3" } : undefined}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
+              >
                 <span
                   className={styles.instChip}
                   style={{ backgroundColor: allowed ? inst.color : "#73827a" }}
@@ -118,14 +112,42 @@ export default async function AdminPortalIndexPage() {
 
               {allowed ? (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
-                  <div style={{ background: "#f2f6eb", border: "1px solid #d5e0cd", borderRadius: 9, padding: "8px 10px" }}>
-                    <strong style={{ display: "block", fontSize: 18, fontFamily: "ui-monospace, monospace", color: "#183e31" }}>
+                  <div
+                    style={{
+                      background: "#f2f6eb",
+                      border: "1px solid #d5e0cd",
+                      borderRadius: 9,
+                      padding: "8px 10px",
+                    }}
+                  >
+                    <strong
+                      style={{
+                        display: "block",
+                        fontSize: 18,
+                        fontFamily: "ui-monospace, monospace",
+                        color: "#183e31",
+                      }}
+                    >
                       {String(stat?.pendingApplications ?? 0).padStart(2, "0")}
                     </strong>
                     <span style={{ fontSize: 11, color: "#52645a" }}>Menunggu</span>
                   </div>
-                  <div style={{ background: "#f2f6eb", border: "1px solid #d5e0cd", borderRadius: 9, padding: "8px 10px" }}>
-                    <strong style={{ display: "block", fontSize: 18, fontFamily: "ui-monospace, monospace", color: "#183e31" }}>
+                  <div
+                    style={{
+                      background: "#f2f6eb",
+                      border: "1px solid #d5e0cd",
+                      borderRadius: 9,
+                      padding: "8px 10px",
+                    }}
+                  >
+                    <strong
+                      style={{
+                        display: "block",
+                        fontSize: 18,
+                        fontFamily: "ui-monospace, monospace",
+                        color: "#183e31",
+                      }}
+                    >
                       {String(stat?.documentsToReview ?? 0).padStart(2, "0")}
                     </strong>
                     <span style={{ fontSize: 11, color: "#52645a" }}>Berkas verifikasi</span>

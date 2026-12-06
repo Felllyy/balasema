@@ -1,10 +1,6 @@
+import CentralPortal from "@/components/auth/CentralPortal";
+import { loadCentralLogin } from "@/controllers/CentralLogin";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import CentralPortal, { type PortalTab } from "@/components/auth/CentralPortal";
-import { getCurrentAuth, safeReturnPath } from "@/lib/auth/session";
-import { homePathForAuth } from "@/lib/auth/types";
-import { isInstitutionId } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed } from "@/lib/platform/store";
 
 export const metadata: Metadata = {
   title: "Portal Masuk",
@@ -15,35 +11,9 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export default async function CentralLoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    peran?: string;
-    mode?: string;
-    instansi?: string;
-    kembali?: string;
-  }>;
-}) {
-  await ensureLocalPlatformSeed();
-  const [auth, query] = await Promise.all([getCurrentAuth(), searchParams]);
-
-  // If already authenticated, route directly to the user's authorized workspace
-  if (auth) {
-    redirect(homePathForAuth(auth));
-  }
-
-  const initialTab: PortalTab =
-    query.peran === "admin"
-      ? "admin"
-      : query.peran === "super"
-        ? "super"
-        : "warga";
-  const initialMode = query.mode === "daftar" ? "daftar" : "masuk";
-  const initialInstitution =
-    query.instansi && isInstitutionId(query.instansi) ? query.instansi : "dpmptsp";
-  const returnTo = safeReturnPath(query.kembali, "/");
-
+export default async function CentralLoginPage(props: Parameters<typeof loadCentralLogin>[0]) {
+  const model = await loadCentralLogin(props);
+  const { initialTab, initialMode, initialInstitution, returnTo } = model;
   return (
     <CentralPortal
       initialTab={initialTab}

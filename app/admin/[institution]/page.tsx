@@ -1,6 +1,15 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { ApplicationStatusBadge, formatDateTime } from "@/components/platform/SharedUI";
+import styles from "@/components/platform/platform.module.css";
+import { loadInstitutionDashboard } from "@/controllers/InstitutionDashboard";
+import { unifiedLogoutAction } from "@/lib/auth/actions";
+import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
+import { adminLogoutAction } from "@/lib/platform/actions";
+import {
+  applicationStatusLabels,
+  institutions,
+  isInstitutionId,
+  riskLevelLabels,
+} from "@/lib/platform/institutions";
 import {
   ArrowRight,
   ChevronRight,
@@ -12,19 +21,8 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { unifiedLogoutAction } from "@/lib/auth/actions";
-import { getCurrentAuth, resolveInstitutionActor } from "@/lib/auth/session";
-import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
-import { adminLogoutAction } from "@/lib/platform/actions";
-import {
-  applicationStatusLabels,
-  institutions,
-  isInstitutionId,
-  riskLevelLabels,
-} from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, getInstitutionDashboardData } from "@/lib/platform/store";
-import { ApplicationStatusBadge, formatDateTime } from "@/components/platform/SharedUI";
-import styles from "@/components/platform/platform.module.css";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,26 +41,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function InstitutionDashboardPage({ params, searchParams }: Props) {
-  await ensureLocalPlatformSeed();
-  const [{ institution }, query, auth] = await Promise.all([
-    params,
-    searchParams,
-    getCurrentAuth(),
-  ]);
-  if (!isInstitutionId(institution)) notFound();
-
-  const inst = institutions[institution];
-
-  if (!auth) {
-    redirect(`/admin/${institution}/login`);
-  }
-
-  const actor = resolveInstitutionActor(auth, institution);
-
-  // Strict RBAC + IBAC boundary: block cross-institution admins & citizen accounts explicitly
-  if (!actor) {
-    const ownInst = auth.institutionId ? institutions[auth.institutionId] : null;
+export default async function InstitutionDashboardPage(
+  props: Parameters<typeof loadInstitutionDashboard>[0],
+) {
+  const model = await loadInstitutionDashboard(props);
+  if (model.screen === "restricted") {
+    const { institution, auth, inst, ownInst } = model;
     return (
       <main className={styles.page}>
         <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
@@ -78,11 +62,14 @@ export default async function InstitutionDashboardPage({ params, searchParams }:
             Akses Instansi Ditolak
           </h1>
           <p className={styles.lead} style={{ marginTop: 10 }}>
-            Anda masuk sebagai <strong>{ownInst ? `administrator ${ownInst.shortName}` : roleBadgeLabel(auth)}</strong>{" "}
-            (@{auth.username}). Berdasarkan kontrol akses berbasis kewenangan (RBAC), Anda tidak dapat
-            mengakses dasbor internal <strong>{inst.shortName}</strong>.
+            Anda masuk sebagai{" "}
+            <strong>{ownInst ? `administrator ${ownInst.shortName}` : roleBadgeLabel(auth)}</strong> (@
+            {auth.username}). Berdasarkan kontrol akses berbasis kewenangan (RBAC), Anda tidak dapat mengakses
+            dasbor internal <strong>{inst.shortName}</strong>.
           </p>
-          <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
+          <div
+            style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}
+          >
             <Link href={homePathForAuth(auth)} className={styles.primary}>
               {ownInst ? `Kembali ke Dasbor ${ownInst.shortName}` : "Kembali ke Workspace Anda"}
             </Link>
@@ -97,9 +84,7 @@ export default async function InstitutionDashboardPage({ params, searchParams }:
       </main>
     );
   }
-
-  const data = getInstitutionDashboardData(institution, query.status);
-
+  const { institution, query, inst, actor, data } = model;
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -175,18 +160,27 @@ export default async function InstitutionDashboardPage({ params, searchParams }:
             <Link href={`/admin/${institution}`} className={styles.filterChip} data-active={!query.status}>
               Semua
             </Link>
-            {(["diajukan", "ditinjau", "diteruskan", "perlu_revisi", "diajukan_ulang", "disetujui", "terbit", "ditolak"] as const).map(
-              (st) => (
-                <Link
-                  key={st}
-                  href={`/admin/${institution}?status=${st}`}
-                  className={styles.filterChip}
-                  data-active={query.status === st}
-                >
-                  {applicationStatusLabels[st]}
-                </Link>
-              ),
-            )}
+            {(
+              [
+                "diajukan",
+                "ditinjau",
+                "diteruskan",
+                "perlu_revisi",
+                "diajukan_ulang",
+                "disetujui",
+                "terbit",
+                "ditolak",
+              ] as const
+            ).map((st) => (
+              <Link
+                key={st}
+                href={`/admin/${institution}?status=${st}`}
+                className={styles.filterChip}
+                data-active={query.status === st}
+              >
+                {applicationStatusLabels[st]}
+              </Link>
+            ))}
           </div>
 
           {data.applications.length ? (
@@ -208,7 +202,9 @@ export default async function InstitutionDashboardPage({ params, searchParams }:
                       <tr key={app.id}>
                         <td>
                           <div className={styles.mono}>{app.id}</div>
-                          <div style={{ fontSize: 11.5, color: "#5f7165", marginTop: 2, whiteSpace: "nowrap" }}>
+                          <div
+                            style={{ fontSize: 11.5, color: "#5f7165", marginTop: 2, whiteSpace: "nowrap" }}
+                          >
                             {formatDateTime(app.submittedAt)}
                           </div>
                           {!isAssignedHere && (
@@ -251,7 +247,10 @@ export default async function InstitutionDashboardPage({ params, searchParams }:
             <div className={styles.empty}>
               <ClipboardList size={28} strokeWidth={1.5} />
               <strong>Tidak ada permohonan pada filter ini</strong>
-              <p>Permohonan yang diajukan warga atau diteruskan dari instansi lain akan otomatis tampil di sini.</p>
+              <p>
+                Permohonan yang diajukan warga atau diteruskan dari instansi lain akan otomatis tampil di
+                sini.
+              </p>
             </div>
           )}
         </section>
