@@ -3,100 +3,21 @@
 import { useActionState, useState } from "react";
 import {
   AlertCircle,
-  ArrowRight,
   Check,
   CheckCircle2,
-  Eye,
-  EyeOff,
   Send,
 } from "lucide-react";
 import type { InstitutionId } from "@/data/catalog";
 import {
-  adminLoginAction,
   processApplicationActionHandler,
   verifyDocumentAction,
   type PlatformFormState,
 } from "@/lib/platform/actions";
-import { institutionList, type ApplicationStatus, type DocumentStatus } from "@/lib/platform/institutions";
+import { institutions, type ApplicationStatus, type DocumentStatus } from "@/lib/platform/institutions";
 import styles from "./platform.module.css";
+import { useSubmitKeepingValues } from "./useSubmitKeepingValues";
 
 const initialState: PlatformFormState = {};
-
-export function AdminLoginForm({
-  institutionId,
-  placeholderUsername,
-}: {
-  institutionId: InstitutionId;
-  placeholderUsername: string;
-}) {
-  const [state, action, pending] = useActionState(adminLoginAction, initialState);
-  const [showPass, setShowPass] = useState(false);
-
-  return (
-    <form action={action} className={styles.form}>
-      <input type="hidden" name="institutionId" value={institutionId} />
-      <div className={styles.field}>
-        <label htmlFor="admin-username">Nama Pengguna Admin</label>
-        <input
-          id="admin-username"
-          name="username"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          minLength={3}
-          maxLength={40}
-          placeholder={placeholderUsername}
-        />
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="admin-password">Kata Sandi</label>
-        <div style={{ position: "relative" }}>
-          <input
-            id="admin-password"
-            name="password"
-            type={showPass ? "text" : "password"}
-            autoComplete="current-password"
-            required
-            style={{ paddingRight: 44 }}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPass((v) => !v)}
-            aria-label={showPass ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-            style={{
-              position: "absolute",
-              top: 4,
-              right: 4,
-              width: 34,
-              height: 34,
-              border: 0,
-              borderRadius: 7,
-              background: "transparent",
-              color: "#52645a",
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
-          </button>
-        </div>
-      </div>
-
-      {state.message && (
-        <div className={styles.alertError} role="alert">
-          <AlertCircle size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{state.message}</span>
-        </div>
-      )}
-
-      <button type="submit" className={styles.primary} disabled={pending} style={{ width: "100%" }}>
-        {pending ? "Memverifikasi kredensial…" : "Masuk ke Dasbor Instansi"}
-        <ArrowRight size={16} />
-      </button>
-    </form>
-  );
-}
 
 export function DocumentVerifyForm({
   institutionId,
@@ -110,24 +31,17 @@ export function DocumentVerifyForm({
   currentNote: string;
 }) {
   const [state, action, pending] = useActionState(verifyDocumentAction, initialState);
+  const submit = useSubmitKeepingValues(action);
 
   return (
-    <form action={action} style={{ display: "grid", gap: 8, marginTop: 10 }}>
+    <form action={action} onSubmit={submit} className={styles.review}>
       <input type="hidden" name="institutionId" value={institutionId} />
       <input type="hidden" name="documentId" value={documentId} />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+      <div className={styles.reviewRow}>
         <select
           name="decision"
           aria-label="Keputusan verifikasi dokumen"
           defaultValue={currentStatus === "menunggu" ? "terverifikasi" : currentStatus}
-          style={{
-            minHeight: 34,
-            padding: "4px 10px",
-            borderRadius: 8,
-            border: "1px solid #bfcbbd",
-            background: "#fffefa",
-            fontSize: 12.5,
-          }}
         >
           <option value="terverifikasi">Terverifikasi</option>
           <option value="perlu_revisi">Perlu Revisi</option>
@@ -137,26 +51,22 @@ export function DocumentVerifyForm({
           name="reviewNote"
           aria-label="Catatan verifikasi dokumen"
           defaultValue={currentNote}
-          placeholder="Catatan verifikasi berkas (opsional)…"
-          style={{
-            flex: "1 1 200px",
-            minHeight: 34,
-            padding: "5px 10px",
-            borderRadius: 8,
-            border: "1px solid #bfcbbd",
-            background: "#fffefa",
-            fontSize: 12.5,
-          }}
+          maxLength={500}
+          placeholder="Catatan untuk pemohon (opsional)"
         />
-        <button type="submit" className={styles.secondary} disabled={pending} style={{ minHeight: 34, padding: "5px 12px", fontSize: 12 }}>
-          <Check size={14} /> {pending ? "Menyimpan…" : "Simpan"}
+        <button type="submit" className={styles.secondary} disabled={pending}>
+          <Check size={15} aria-hidden="true" /> {pending ? "Menyimpan…" : "Simpan"}
         </button>
       </div>
-      {state.message && <span style={{ fontSize: 12, color: "#8c2e1c" }}>{state.message}</span>}
+      {state.message && (
+        <p className={styles.reviewError} role="alert">
+          {state.message}
+        </p>
+      )}
       {state.success && (
-        <span style={{ fontSize: 12, color: "#1e6237", display: "inline-flex", alignItems: "center", gap: 4 }}>
-          <CheckCircle2 size={13} /> {state.success}
-        </span>
+        <p className={styles.reviewSaved} role="status">
+          <CheckCircle2 size={14} aria-hidden="true" /> {state.success}
+        </p>
       )}
     </form>
   );
@@ -166,23 +76,27 @@ export function WorkflowProcessForm({
   institutionId,
   applicationId,
   currentStatus,
-  suggestedNextInstitution,
+  forwardTo,
+  finalizeBlocker,
 }: {
   institutionId: InstitutionId;
   applicationId: string;
   currentStatus: ApplicationStatus;
-  suggestedNextInstitution?: InstitutionId;
+  /** Instansi tahap berikutnya, atau undefined bila tahap itu masih ditangani instansi ini. */
+  forwardTo?: InstitutionId;
+  /** Alasan dokumen belum boleh disetujui atau diterbitkan. */
+  finalizeBlocker?: string;
 }) {
   const [state, action, pending] = useActionState(processApplicationActionHandler, initialState);
+  const submit = useSubmitKeepingValues(action);
   const [selectedAction, setSelectedAction] = useState<string>(
-    currentStatus === "disetujui" ? "terbit" : "ditinjau",
+    currentStatus === "disetujui" ? "terbit" : currentStatus === "ditinjau" ? "perlu_revisi" : "ditinjau",
   );
-  const otherInstitutions = institutionList.filter((i) => i.id !== institutionId);
 
   const needsNote = selectedAction === "perlu_revisi" || selectedAction === "ditolak";
 
   return (
-    <form action={action} className={styles.form}>
+    <form action={action} onSubmit={submit} className={styles.form}>
       <input type="hidden" name="institutionId" value={institutionId} />
       <input type="hidden" name="applicationId" value={applicationId} />
 
@@ -194,39 +108,21 @@ export function WorkflowProcessForm({
           value={selectedAction}
           onChange={(e) => setSelectedAction(e.target.value)}
         >
-          {currentStatus !== "ditinjau" && <option value="ditinjau">Mulai Peninjauan (Under Review)</option>}
-          <option value="perlu_revisi">Minta Revisi Pemohon (Request Revision)</option>
-          <option value="diteruskan">Teruskan ke Instansi Lain (Forward Application)</option>
-          {currentStatus !== "disetujui" && <option value="disetujui">Setujui Verifikasi (Approve)</option>}
-          <option value="terbit">Terbitkan Dokumen / Rekomendasi Resmi (Issue Document)</option>
-          <option value="ditolak">Tolak Permohonan (Reject)</option>
+          {currentStatus !== "ditinjau" && <option value="ditinjau">Mulai peninjauan</option>}
+          <option value="perlu_revisi">Minta perbaikan dari pemohon</option>
+          {forwardTo && <option value="diteruskan">Teruskan ke {institutions[forwardTo].shortName}</option>}
+          {!finalizeBlocker && currentStatus !== "disetujui" && (
+            <option value="disetujui">Setujui hasil verifikasi</option>
+          )}
+          {!finalizeBlocker && <option value="terbit">Terbitkan dokumen</option>}
+          <option value="ditolak">Tolak permohonan</option>
         </select>
       </div>
 
-      {selectedAction === "diteruskan" && (
-        <div className={styles.field}>
-          <label htmlFor="wf-target">Instansi Tujuan Penerusan</label>
-          <select
-            id="wf-target"
-            name="targetInstitutionId"
-            defaultValue={
-              suggestedNextInstitution && suggestedNextInstitution !== institutionId
-                ? suggestedNextInstitution
-                : otherInstitutions[0]?.id
-            }
-            required
-          >
-            {otherInstitutions.map((inst) => (
-              <option key={inst.id} value={inst.id}>
-                {inst.shortName} — {inst.name}
-              </option>
-            ))}
-          </select>
-          <small>
-            Setelah diteruskan, antrean dan lencana notifikasi peta 3D akan otomatis berpindah ke instansi tujuan.
-          </small>
-        </div>
+      {selectedAction === "diteruskan" && forwardTo && (
+        <input type="hidden" name="targetInstitutionId" value={forwardTo} />
       )}
+      {finalizeBlocker && <p className={styles.formHint}>{finalizeBlocker}</p>}
 
       <div className={styles.field}>
         <label htmlFor="wf-note">

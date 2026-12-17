@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { services } from "@/data/catalog";
-import { closeSession, currentAccount, openSession, returnPath } from "./session";
-import { authenticate, createRequest, InputError, registerAccount, updateRequest } from "./store";
+import { currentAccount, returnPath } from "./session";
+import { createRequest, InputError, updateRequest } from "./store";
 
 export type FormState = { message?: string; values?: Record<string, string> };
 function value(form: FormData, field: string) {
@@ -16,28 +16,9 @@ function formError(error: unknown, form: FormData, fields: string[]): FormState 
   return { message: error.message, values: Object.fromEntries(fields.map((key) => [key, value(form, key).slice(0, 3000)])) };
 }
 
-export async function accountAction(_previous: FormState, form: FormData): Promise<FormState> {
-  try {
-    const account = value(form, "mode") === "daftar"
-      ? await registerAccount(form.get("name"), form.get("username"), form.get("password"))
-      : await authenticate(form.get("username"), form.get("password"));
-    await openSession(account.id);
-  } catch (error) {
-    return formError(error, form, ["name", "username"]);
-  }
-  revalidatePath("/", "layout");
-  redirect(returnPath(form.get("kembali")));
-}
-
-export async function logoutAction() {
-  await closeSession();
-  revalidatePath("/", "layout");
-  redirect("/akun");
-}
-
 export async function newRequestAction(_previous: FormState, form: FormData): Promise<FormState> {
   const account = await currentAccount();
-  if (!account) redirect("/akun?kembali=%2Fpendampingan");
+  if (!account) redirect("/masuk?kembali=%2Fpendampingan");
   let id: string;
   try {
     const service = value(form, "service");
@@ -53,7 +34,7 @@ export async function newRequestAction(_previous: FormState, form: FormData): Pr
 export async function replyAction(_previous: FormState, form: FormData): Promise<FormState> {
   const account = await currentAccount();
   const id = value(form, "id");
-  if (!account) redirect("/akun?kembali=" + encodeURIComponent(returnPath("/pendampingan/" + id)));
+  if (!account) redirect("/masuk?kembali=" + encodeURIComponent(returnPath("/pendampingan/" + id)));
   try {
     updateRequest(account, id, value(form, "tindakan"), form.get("body"), value(form, "status"), form.get("key"));
   } catch (error) {

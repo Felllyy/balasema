@@ -52,7 +52,7 @@ export default function BuildingPanel({ state }: { state: ExplorerState }) {
             <span
               className="panel-number"
               style={{
-                backgroundColor: isSelectedLocked ? "#7c776e" : locations[selected].ink,
+                backgroundColor: isSelectedLocked ? "#6c675e" : locations[selected].ink,
               }}
             >
               {isSelectedLocked ? <Lock size={11} aria-hidden="true" /> : locations[selected].number}
@@ -88,7 +88,7 @@ export default function BuildingPanel({ state }: { state: ExplorerState }) {
               <strong>Di Luar Kewenangan Instansi</strong>
               <p>
                 Anda masuk sebagai Admin {ownInstitution.shortName}. Gedung {selectedInstitution.shortName}{" "}
-                hanya menampilkan informasi publik (read-only) dan fitur pengelolaannya dinonaktifkan.
+                hanya menampilkan informasi publik, sehingga permohonannya tidak dapat Anda kelola.
               </p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export default function BuildingPanel({ state }: { state: ExplorerState }) {
           </div>
         )}
 
-        {auth.role === "warga" && selectedStat && selectedStat.totalApplications > 0 && (
+        {auth?.role === "warga" && selectedStat && selectedStat.totalApplications > 0 && (
           <div className="panel-metrics" aria-label="Status pengajuan Anda di instansi ini">
             <div>
               <strong>{String(selectedStat.pendingApplications).padStart(2, "0")}</strong>
@@ -189,13 +189,13 @@ export default function BuildingPanel({ state }: { state: ExplorerState }) {
                 Buka panduan
                 <ArrowRight size={15} />
               </Link>
-              {auth.role === "warga" && (
+              {auth?.role === "warga" && (
                 <Link className="panel-admin-btn" href="/dasbor">
                   <LayoutDashboard size={13} />
                   Dasbor UMKM
                 </Link>
               )}
-              {auth.role === "petugas" && (
+              {auth?.role === "petugas" && (
                 <Link className="panel-admin-btn" href="/pendampingan">
                   Meja Petugas
                 </Link>

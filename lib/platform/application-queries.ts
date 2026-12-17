@@ -29,7 +29,7 @@ export const applicationQueries = {
     db.prepare("SELECT * FROM applications WHERE id = ? AND ownerId = ?"),
   latestDocument: (db: DatabaseSync) =>
     db.prepare(
-      "SELECT id FROM application_documents WHERE applicationId = ? AND requirementCode = ? ORDER BY uploadedAt DESC LIMIT 1",
+      "SELECT id, storedName FROM application_documents WHERE applicationId = ? AND requirementCode = ? ORDER BY uploadedAt DESC LIMIT 1",
     ),
   replaceDocument: (db: DatabaseSync) =>
     db.prepare(`

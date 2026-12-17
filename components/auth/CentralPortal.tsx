@@ -22,6 +22,7 @@ import {
   centralAdminAuthAction,
   centralCitizenAuthAction,
   centralSuperAdminAuthAction,
+  demoLoginAction,
   type AuthActionState,
 } from "@/lib/auth/actions";
 import { institutionList, institutions } from "@/lib/platform/institutions";
@@ -36,11 +37,13 @@ export default function CentralPortal({
   initialMode = "masuk",
   initialInstitution = "dpmptsp",
   returnTo = "/",
+  demo = false,
 }: {
   initialTab?: PortalTab;
   initialMode?: "masuk" | "daftar";
   initialInstitution?: InstitutionId;
   returnTo?: string;
+  demo?: boolean;
 }) {
   const [tab, setTab] = useState<PortalTab>(initialTab);
   const [citizenMode, setCitizenMode] = useState<"masuk" | "daftar">(initialMode);
@@ -72,7 +75,7 @@ export default function CentralPortal({
           <div className={styles.visualTop}>
             <span className={styles.kicker}>
               <Compass size={13} aria-hidden="true" />
-              Gerbang Autentikasi Terpadu · CIVITOWN
+              Layanan izin usaha UMKM
             </span>
 
             {tab === "warga" && (
@@ -81,8 +84,8 @@ export default function CentralPortal({
                   Masuk ke Desa <em>Civitown.</em>
                 </h1>
                 <p className={styles.visualLead}>
-                  Satu pintu akses menuju desa 3D interaktif, pengajuan legalitas UMKM, unggah
-                  berkas persyaratan, serta pemantauan progres lintas instansi pemerintah.
+                  Ajukan izin usaha, unggah berkas sekali, lalu pantau setiap tahap pemeriksaannya di
+                  lima instansi dari satu akun.
                 </p>
               </>
             )}
@@ -90,11 +93,11 @@ export default function CentralPortal({
             {tab === "admin" && (
               <>
                 <h1>
-                  Workspace 3D <em>{activeInst.shortName}.</em>
+                  Meja kerja <em>{activeInst.shortName}.</em>
                 </h1>
                 <p className={styles.visualLead}>
-                  Lingkungan kerja administratif terisolasi untuk verifikasi berkas, tindak lanjut
-                  permohonan, dan kendali gedung {activeInst.shortName} pada peta desa 3D.
+                  Periksa berkas pemohon, minta perbaikan, dan teruskan permohonan sesuai urutan tahap
+                  yang berlaku.
                 </p>
               </>
             )}
@@ -105,8 +108,8 @@ export default function CentralPortal({
                   Kendali Lintas <em>5 Instansi.</em>
                 </h1>
                 <p className={styles.visualLead}>
-                  Pemantauan menyeluruh antrean perizinan, audit aktivitas verifikasi, dan akses
-                  penuh seluruh gedung instansi pada lingkungan desa 3D CIVITOWN.
+                  Pantau antrean semua instansi dan telusuri siapa melakukan apa pada setiap
+                  permohonan.
                 </p>
               </>
             )}
@@ -116,7 +119,7 @@ export default function CentralPortal({
             <div className={styles.dioramaImageWrap}>
               <Image
                 src="/world/overview.webp"
-                alt="Miniatur desa layanan digital CIVITOWN dengan lima gedung instansi"
+                alt="Miniatur desa CIVITOWN dengan tujuh gedung layanan"
                 fill
                 priority
                 sizes="(max-width: 920px) 92vw, 560px"
@@ -125,10 +128,10 @@ export default function CentralPortal({
               <span className={styles.dioramaOverlayBadge}>
                 <i />
                 {tab === "admin"
-                  ? `Fokus Otomatis · ${activeInst.code}`
+                  ? `Gedung ${activeInst.code}`
                   : tab === "super"
-                    ? "Mode Pengawasan · 5 Gedung Aktif"
-                    : "Desa 3D Interaktif · 5 Instansi"}
+                    ? "7 gedung · 5 instansi"
+                    : "7 gedung · 5 instansi"}
               </span>
             </div>
 
@@ -165,21 +168,21 @@ export default function CentralPortal({
           <div className={styles.visualFooter}>
             <div className={styles.trustItem}>
               <strong>
-                <ShieldCheck size={14} aria-hidden="true" /> Sesi Konsisten
+                <ShieldCheck size={14} aria-hidden="true" /> Satu akun
               </strong>
-              <span>Identitas & peran terjaga di seluruh halaman dan desa 3D.</span>
+              <span>Dipakai untuk semua layanan, dari NIB sampai halal.</span>
             </div>
             <div className={styles.trustItem}>
               <strong>
-                <Lock size={14} aria-hidden="true" /> Isolasi Instansi
+                <Lock size={14} aria-hidden="true" /> Berkas terjaga
               </strong>
-              <span>Kewenangan admin dibatasi ketat pada instansi terdaftar.</span>
+              <span>Hanya Anda, instansi pemeriksa, dan koordinator yang dapat membukanya.</span>
             </div>
             <div className={styles.trustItem}>
               <strong>
-                <Building2 size={14} aria-hidden="true" /> Desa Role-Aware
+                <Building2 size={14} aria-hidden="true" /> Proses terlihat
               </strong>
-              <span>Kamera dan panel 3D menyesuaikan peran akun aktif Anda.</span>
+              <span>Setiap keputusan mencatat instansi dan waktunya.</span>
             </div>
           </div>
         </section>
@@ -188,7 +191,7 @@ export default function CentralPortal({
         <section className={styles.formPane} aria-label="Formulir autentikasi CIVITOWN">
           <div className={styles.formHeader}>
             <span className={styles.formEyebrow}>
-              <Lock size={13} aria-hidden="true" /> Verifikasi Identitas & Kewenangan
+              <Lock size={13} aria-hidden="true" /> Akun CIVITOWN
             </span>
             <h2>
               {tab === "warga"
@@ -201,10 +204,10 @@ export default function CentralPortal({
             </h2>
             <p>
               {tab === "warga"
-                ? "Gunakan akun warga untuk menjelajahi desa 3D, mengajukan perizinan, dan memantau status usaha."
+                ? "Gunakan akun ini untuk mengajukan izin dan memantau status usaha Anda."
                 : tab === "admin"
-                  ? "Pilih instansi tempat Anda bertugas lalu verifikasi dengan akun administrator resmi."
-                  : "Masuk sebagai Koordinator Utama CIVITOWN untuk kendali lintas 5 instansi."}
+                  ? "Pilih instansi tempat Anda bertugas, lalu masuk dengan akun petugas."
+                  : "Untuk koordinator yang memantau kelima instansi."}
             </p>
           </div>
 
@@ -307,7 +310,7 @@ export default function CentralPortal({
                     required
                     autoComplete="username"
                     defaultValue={citizenState.values?.username ?? ""}
-                    placeholder="Contoh: warga.demo"
+                    placeholder="Contoh: dewi.lestari"
                   />
                 </div>
 
@@ -385,7 +388,7 @@ export default function CentralPortal({
                     required
                     autoComplete="username"
                     defaultValue={adminState.values?.username ?? ""}
-                    placeholder={`Contoh: ${activeInst.defaultAdminUsername}`}
+                    placeholder="Nama pengguna dari instansi Anda"
                   />
                 </div>
 
@@ -414,13 +417,13 @@ export default function CentralPortal({
                 <div className={styles.securityNote}>
                   <Lock size={14} aria-hidden="true" />
                   <span>
-                    Pemilihan instansi di atas tidak memberikan hak akses otomatis. Server memverifikasi
-                    kecocokan akun terhadap instansi <strong>{activeInst.shortName}</strong> yang terdaftar.
+                    Akun harus terdaftar sebagai petugas <strong>{activeInst.shortName}</strong>. Memilih
+                    instansi saja tidak membuka aksesnya.
                   </span>
                 </div>
 
                 <button type="submit" className={styles.submitBtn} disabled={adminPending}>
-                  {adminPending ? "Memverifikasi Instansi..." : `Masuk Workspace ${activeInst.shortName}`}
+                  {adminPending ? "Memverifikasi..." : `Masuk ke Dasbor ${activeInst.shortName}`}
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </form>
@@ -447,7 +450,7 @@ export default function CentralPortal({
                     required
                     autoComplete="username"
                     defaultValue={superState.values?.username ?? ""}
-                    placeholder="Contoh: superadmin"
+                    placeholder="Nama pengguna koordinator"
                   />
                 </div>
 
@@ -476,8 +479,7 @@ export default function CentralPortal({
                 <div className={styles.securityNote}>
                   <ShieldCheck size={14} aria-hidden="true" />
                   <span>
-                    Super Admin memiliki kewenangan pengawasan lintas 5 instansi dan tercatat pada log
-                    audit keamanan sistem CIVITOWN.
+                    Setiap aktivitas Super Admin tercatat dalam riwayat audit.
                   </span>
                 </div>
 
@@ -489,13 +491,49 @@ export default function CentralPortal({
             </div>
           )}
 
+          {demo && (
+            <form action={demoLoginAction} className={styles.demo}>
+              <input type="hidden" name="kembali" value={returnTo} />
+              <input type="hidden" name="institutionId" value={selectedInstitution} />
+              <p>
+                <strong>Ingin mencoba dulu?</strong> Akun contoh sudah berisi permohonan dan dapat dibuka
+                tanpa kata sandi.
+              </p>
+              <div className={styles.demoActions}>
+                {tab === "warga" ? (
+                  <>
+                    <button type="submit" name="role" value="warga">
+                      Coba sebagai UMKM
+                    </button>
+                    <button type="submit" name="role" value="petugas">
+                      Coba sebagai pendamping
+                    </button>
+                  </>
+                ) : tab === "admin" ? (
+                  <button type="submit" name="role" value="admin">
+                    Coba sebagai petugas {activeInst.shortName}
+                  </button>
+                ) : (
+                  <button type="submit" name="role" value="super">
+                    Coba sebagai Super Admin
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+
           <div className={styles.formFooter}>
-            <span>Ingin meninjau daftar layanan publik?</span>
-            <Link href="/layanan">
-              <BookOpen size={14} aria-hidden="true" />
-              Direktori Layanan
-              <ArrowRight size={13} aria-hidden="true" />
-            </Link>
+            <span>Belum ingin masuk?</span>
+            <span className={styles.formFooterLinks}>
+              <Link href="/">
+                <Compass size={14} aria-hidden="true" />
+                Jelajahi desa
+              </Link>
+              <Link href="/layanan">
+                <BookOpen size={14} aria-hidden="true" />
+                Direktori layanan
+              </Link>
+            </span>
           </div>
         </section>
       </div>

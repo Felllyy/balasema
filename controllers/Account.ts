@@ -1,6 +1,6 @@
-import { returnPath } from "@/lib/assistance/session";
 import { listRequests } from "@/lib/assistance/store";
-import { getCurrentAuth } from "@/lib/auth/session";
+import { getCurrentAuth, safeReturnPath } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 import "server-only";
 
 export async function loadAccount({
@@ -9,23 +9,21 @@ export async function loadAccount({
   searchParams: Promise<{ mode?: string; kembali?: string }>;
 }) {
   const [auth, query] = await Promise.all([getCurrentAuth(), searchParams]);
-  const back = returnPath(query.kembali);
-  const register = query.mode === "daftar";
 
-  if (auth && (auth.role === "admin_instansi" || auth.role === "super_admin")) {
+  if (!auth) {
+    const login = new URLSearchParams({ kembali: safeReturnPath(query.kembali, "/akun") });
+    if (query.mode === "daftar") login.set("mode", "daftar");
+    redirect(`/masuk?${login}`);
+  }
+  if (auth.role === "admin_instansi" || auth.role === "super_admin") {
     return { screen: "administrator" as const, auth };
   }
 
-  if (auth && (auth.role === "warga" || auth.role === "petugas")) {
-    const requests = listRequests({
-      id: auth.id,
-      username: auth.username,
-      name: auth.name,
-      role: auth.role,
-    });
-    return { screen: "member" as const, auth, requests };
-  }
-
-  const switchUrl = "/akun?" + new URLSearchParams({ mode: register ? "masuk" : "daftar", kembali: back });
-  return { screen: "guest" as const, back, register, switchUrl };
+  const requests = listRequests({
+    id: auth.id,
+    username: auth.username,
+    name: auth.name,
+    role: auth.role,
+  });
+  return { screen: "member" as const, auth, requests };
 }

@@ -20,7 +20,7 @@ export async function loadRequest({
   ]);
   if (!/^[A-F0-9]{16}$/.test(id)) notFound();
   if (isAdminRole(auth) && auth) redirect(homePathForAuth(auth));
-  if (!account) redirect("/akun?kembali=" + encodeURIComponent("/pendampingan/" + id));
+  if (!account) redirect("/masuk?kembali=" + encodeURIComponent("/pendampingan/" + id));
   const result = readRequest(account, id);
   if (!result) notFound();
   const { request, events } = result;

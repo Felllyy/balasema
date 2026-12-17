@@ -185,6 +185,19 @@ export function database(): DatabaseSync {
       CREATE INDEX IF NOT EXISTS app_docs_app ON application_documents(applicationId, uploadedAt DESC);
       CREATE INDEX IF NOT EXISTS app_docs_owner ON application_documents(ownerId, uploadedAt DESC);
 
+      CREATE TABLE IF NOT EXISTS upload_drafts (
+        id TEXT PRIMARY KEY,
+        ownerId TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        scope TEXT NOT NULL,
+        requirementCode TEXT NOT NULL,
+        fileName TEXT NOT NULL,
+        storedName TEXT NOT NULL,
+        mimeType TEXT NOT NULL,
+        sizeBytes INTEGER NOT NULL,
+        uploadedAt INTEGER NOT NULL,
+        UNIQUE(ownerId, scope, requirementCode)
+      );
+
       CREATE TABLE IF NOT EXISTS application_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         applicationId TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,

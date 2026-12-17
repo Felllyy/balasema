@@ -1,32 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { AlertCircle, ArrowRight, Check, Eye, EyeOff, Send } from "lucide-react";
-import { accountAction, newRequestAction, replyAction, type FormState } from "@/lib/assistance/actions";
+import { AlertCircle, Check, Send } from "lucide-react";
+import { newRequestAction, replyAction, type FormState } from "@/lib/assistance/actions";
 import type { Role, Status } from "@/lib/assistance/store";
 import styles from "./assistance.module.css";
 
 const initial: FormState = {};
 function ErrorMessage({ message }: { message?: string }) {
   return message ? <p className={styles.error} role="alert"><AlertCircle size={17} aria-hidden/>{message}</p> : null;
-}
-
-export function AccountForm({ register, back }: { register: boolean; back: string }) {
-  const [state, action, pending] = useActionState(accountAction, initial);
-  const [showPassword, setShowPassword] = useState(false);
-  return <form className={styles.form} action={action}>
-    <input type="hidden" name="mode" value={register ? "daftar" : "masuk"}/>
-    <input type="hidden" name="kembali" value={back}/>
-    {register && <label>Nama panggilan<input name="name" autoComplete="nickname" required minLength={2} maxLength={70} defaultValue={state.values?.name} placeholder="Nama yang akan dilihat petugas"/></label>}
-    <div className={styles.field}><label htmlFor="ct-username">Nama pengguna</label><input id="ct-username" aria-describedby={register ? "ct-username-hint" : undefined} name="username" autoComplete="username" autoCapitalize="none" required minLength={3} maxLength={40} pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]*" defaultValue={state.values?.username} spellCheck={false}/>{register && <small id="ct-username-hint">3–40 karakter. Anda dapat memakai huruf, angka, titik, garis bawah, atau tanda hubung.</small>}</div>
-    <div className={styles.field}><label htmlFor="ct-password">Kata sandi</label>
-      <div className={styles.password}><input id="ct-password" name="password" type={showPassword ? "text" : "password"} required minLength={register ? 10 : 1} maxLength={128} autoComplete={register ? "new-password" : "current-password"} aria-describedby={register ? "ct-password-hint" : undefined}/>
-        <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
-      </div>{register && <small id="ct-password-hint">Gunakan minimal 10 karakter.</small>}
-    </div>
-    <ErrorMessage message={state.message}/>
-    <button className={styles.primary} disabled={pending}>{pending ? "Memproses…" : register ? "Buat akun warga" : "Masuk ke akun"}<ArrowRight size={17} aria-hidden/></button>
-  </form>;
 }
 
 export function RequestForm({ options, preset, actionKey }: { options: { id: string; title: string }[]; preset: string; actionKey: string }) {

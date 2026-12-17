@@ -5,10 +5,40 @@ import { queryApplicationSummaryById } from "./applications.ts";
 import { atomic } from "./database.ts";
 import { pushNotification, recordAudit } from "./events.ts";
 import { institutions, resolveWorkflowStages, type ApplicationStatus } from "./institutions.ts";
-import type { ApplicationSummary, BusinessRecord, UploadedFilePayload } from "./records.ts";
+import type { ApplicationSummary, BusinessRecord, SubmittedFile } from "./records.ts";
 import { PlatformInputError } from "./records.ts";
-import { persistFileToDisk, sanitizeFileName, validateUploadedFile } from "./uploads.ts";
+import { releaseDrafts } from "./upload-drafts.ts";
+import { persistFileToDisk, removeStoredFile, sanitizeFileName, validateUploadedFile } from "./uploads.ts";
 import { cleanText } from "./validation.ts";
+
+/** Berkas unggahan terpisah sudah ada di disk; berkas yang ikut formulir disimpan sekarang. */
+function storeFile(file: SubmittedFile) {
+  if ("storedName" in file) return { ...file, released: true };
+  const fileName = sanitizeFileName(file.fileName);
+  return {
+    ...file,
+    fileName,
+    storedName: persistFileToDisk(file.buffer, fileName),
+    sizeBytes: file.buffer.byteLength,
+    released: false,
+  };
+}
+
+function validateFiles(files: SubmittedFile[]) {
+  for (const file of files) if (!("storedName" in file)) validateUploadedFile(file);
+}
+
+export function assertRequiredFiles(serviceId: ServiceId, files: SubmittedFile[]) {
+  const missing = findService(serviceId)!.requiredDocuments.filter(
+    (doc) => doc.required && !files.some((file) => file.requirementCode === doc.code),
+  );
+  if (missing.length) {
+    throw new PlatformInputError(
+      `Unggah dulu berkas wajib: ${missing.map((doc) => doc.label).join(", ")}.`,
+    );
+  }
+  validateFiles(files);
+}
 
 export function createLicensingApplication(
   owner: { id: string; name: string },
@@ -16,21 +46,14 @@ export function createLicensingApplication(
     businessId: string;
     serviceId: ServiceId;
     notes: unknown;
-    files: UploadedFilePayload[];
+    files: SubmittedFile[];
   },
 ): ApplicationSummary {
   const svc = findService(input.serviceId);
   if (!svc) throw new PlatformInputError("Layanan perizinan tidak ditemukan.");
 
   const notes = typeof input.notes === "string" ? input.notes.trim().slice(0, 2000) : "";
-  for (const file of input.files) validateUploadedFile(file);
-
-  const requiredDocs = svc.requiredDocuments.filter((d) => d.required);
-  for (const reqDoc of requiredDocs) {
-    if (!input.files.some((f) => f.requirementCode === reqDoc.code)) {
-      throw new PlatformInputError(`Unggah berkas wajib: ${reqDoc.label}.`);
-    }
-  }
+  assertRequiredFiles(svc.id, input.files);
 
   return atomic((db) => {
     const business = applicationQueries.ownedBusiness(db).get(input.businessId, owner.id) as unknown as
@@ -63,8 +86,7 @@ export function createLicensingApplication(
       );
 
     for (const file of input.files) {
-      const safeName = sanitizeFileName(file.fileName);
-      const storedName = persistFileToDisk(file.buffer, safeName);
+      const stored = storeFile(file);
       applicationQueries
         .insertDocument(db)
         .run(
@@ -74,12 +96,13 @@ export function createLicensingApplication(
           owner.id,
           file.requirementCode,
           file.requirementLabel,
-          safeName,
-          storedName,
-          file.mimeType,
-          file.buffer.byteLength,
+          stored.fileName,
+          stored.storedName,
+          stored.mimeType,
+          stored.sizeBytes,
           now,
         );
+      if (stored.released) releaseDrafts(db, owner.id, [stored.storedName]);
     }
 
     applicationQueries
@@ -132,12 +155,13 @@ export function resubmitCitizenApplication(
   owner: { id: string; name: string },
   applicationId: string,
   noteInput: unknown,
-  files: UploadedFilePayload[],
+  files: SubmittedFile[],
 ) {
   const note = cleanText(noteInput, 5, 2000, "Tuliskan penjelasan perbaikan revisi (5–2.000 karakter).");
-  for (const file of files) validateUploadedFile(file);
+  validateFiles(files);
+  const obsolete: string[] = [];
 
-  return atomic((db) => {
+  atomic((db) => {
     const app = applicationQueries.ownedApplication(db).get(applicationId, owner.id) as unknown as
       | {
           id: string;
@@ -156,15 +180,15 @@ export function resubmitCitizenApplication(
 
     const now = Date.now();
     for (const file of files) {
-      const safeName = sanitizeFileName(file.fileName);
-      const storedName = persistFileToDisk(file.buffer, safeName);
+      const stored = storeFile(file);
       // Supersede prior revision-needed document for the same requirement code or insert a new one
       const existingDoc = applicationQueries.latestDocument(db).get(applicationId, file.requirementCode) as
-        { id: string } | undefined;
+        { id: string; storedName: string } | undefined;
       if (existingDoc) {
+        obsolete.push(existingDoc.storedName);
         applicationQueries
           .replaceDocument(db)
-          .run(safeName, storedName, file.mimeType, file.buffer.byteLength, now, existingDoc.id);
+          .run(stored.fileName, stored.storedName, stored.mimeType, stored.sizeBytes, now, existingDoc.id);
       } else {
         applicationQueries
           .insertDocument(db)
@@ -175,13 +199,14 @@ export function resubmitCitizenApplication(
             owner.id,
             file.requirementCode,
             file.requirementLabel,
-            safeName,
-            storedName,
-            file.mimeType,
-            file.buffer.byteLength,
+            stored.fileName,
+            stored.storedName,
+            stored.mimeType,
+            stored.sizeBytes,
             now,
           );
       }
+      if (stored.released) releaseDrafts(db, owner.id, [stored.storedName]);
     }
 
     applicationQueries.reopenApplication(db).run(now, applicationId);
@@ -218,4 +243,5 @@ export function resubmitCitizenApplication(
       metadata: { uploadedFiles: files.length },
     });
   });
+  obsolete.forEach(removeStoredFile);
 }

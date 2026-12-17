@@ -2,7 +2,7 @@ import { type PortalTab } from "@/components/auth/CentralPortal";
 import { getCurrentAuth, safeReturnPath } from "@/lib/auth/session";
 import { homePathForAuth } from "@/lib/auth/types";
 import { isInstitutionId } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed } from "@/lib/platform/store";
+import { ensureLocalPlatformSeed, isDemoMode } from "@/lib/platform/store";
 import { redirect } from "next/navigation";
 import "server-only";
 
@@ -30,5 +30,5 @@ export async function loadCentralLogin({
   const initialInstitution = query.instansi && isInstitutionId(query.instansi) ? query.instansi : "dpmptsp";
   const returnTo = safeReturnPath(query.kembali, "/");
 
-  return { initialTab, initialMode, initialInstitution, returnTo } as const;
+  return { initialTab, initialMode, initialInstitution, returnTo, demo: isDemoMode() } as const;
 }

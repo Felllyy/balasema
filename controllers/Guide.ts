@@ -2,7 +2,14 @@ import { findService } from "@/data/catalog";
 import { getCurrentAuth } from "@/lib/auth/session";
 import { canManageInstitution, isAdminRole } from "@/lib/auth/types";
 import { institutions, resolveWorkflowStages } from "@/lib/platform/institutions";
-import { ensureLocalPlatformSeed, listBusinesses, listCitizenApplications } from "@/lib/platform/store";
+import {
+  ensureLocalPlatformSeed,
+  isDemoMode,
+  listBusinesses,
+  listCitizenApplications,
+  listUploadDrafts,
+  serviceScope,
+} from "@/lib/platform/store";
 import { notFound } from "next/navigation";
 import "server-only";
 type Props = { params: Promise<{ id: string }> };
@@ -19,7 +26,8 @@ export async function loadGuide({ params }: Props) {
   const canManageThisService = canManageInstitution(auth, service.institutionId);
   const businesses = isCitizen && auth ? listBusinesses(auth.id) : [];
   const existingApps = isCitizen && auth ? listCitizenApplications(auth.id, service.id) : [];
-  const loginReturn = `/akun?kembali=${encodeURIComponent(`/layanan/${service.id}`)}`;
+  const uploadedFiles = isCitizen && auth ? listUploadDrafts(auth.id, serviceScope(service.id)) : [];
+  const loginReturn = `/masuk?kembali=${encodeURIComponent(`/layanan/${service.id}`)}`;
 
   return {
     auth,
@@ -31,6 +39,8 @@ export async function loadGuide({ params }: Props) {
     canManageThisService,
     businesses,
     existingApps,
+    uploadedFiles,
+    demo: isDemoMode(),
     loginReturn,
   };
 }

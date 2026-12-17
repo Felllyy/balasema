@@ -17,18 +17,18 @@ export function useExplorer({
   initialMode = "showcase",
   initialStats,
 }: {
-  auth: AuthIdentity;
+  auth: AuthIdentity | null;
   initialLocation: string | null;
   initialMode?: VillageViewMode;
   initialStats?: Record<BuildingId, BuildingMapStat>;
 }) {
-  const isAdminScoped = auth.role === "admin_instansi";
-  const isSuperAdmin = auth.role === "super_admin";
-  const authorizedBuildingId = isAdminScoped ? auth.managedBuildingId : null;
+  const isAdminScoped = auth?.role === "admin_instansi";
+  const isSuperAdmin = auth?.role === "super_admin";
+  const authorizedBuildingId = auth?.role === "admin_instansi" ? auth.managedBuildingId : null;
   const managedBuildingIds: BuildingId[] = isAdminScoped
     ? locationIds.filter((id) => canManageBuilding(auth, id))
     : [];
-  const ownInstitution = isAdminScoped && auth.institutionId ? institutions[auth.institutionId] : null;
+  const ownInstitution = auth?.role === "admin_instansi" && auth.institutionId ? institutions[auth.institutionId] : null;
 
   // Automatically focus an institution admin's camera onto their own building on entry
   const defaultSelected: BuildingId | null = isBuilding(initialLocation)
@@ -89,7 +89,9 @@ export function useExplorer({
   }, 0);
 
   // Refresh role-scoped notification counters when returning to the tab
+  const signedIn = Boolean(auth);
   useEffect(() => {
+    if (!signedIn) return;
     let active = true;
     async function refreshStats() {
       try {
@@ -109,7 +111,7 @@ export function useExplorer({
       active = false;
       window.removeEventListener("focus", onFocus);
     };
-  }, []);
+  }, [signedIn]);
 
   const choose = useCallback((id: string | null) => {
     if (id !== null && !isBuilding(id)) return;
@@ -271,7 +273,7 @@ export function useExplorer({
     mode === null
       ? "MEMUAT DESA"
       : isAdminScoped && ownInstitution
-        ? `ADMIN ${ownInstitution.code} · ${mode === "2d" ? "PETA" : atmosphere === "senja" ? "SENJA" : "WORKSPACE 3D"}`
+        ? `ADMIN ${ownInstitution.code} · ${mode === "2d" ? "PETA" : atmosphere === "senja" ? "SENJA" : "DESA 3D"}`
         : isSuperAdmin
           ? `SUPER ADMIN · ${mode === "2d" ? "PETA 5 INSTANSI" : atmosphere === "senja" ? "SENJA" : "5 INSTANSI"}`
           : mode === "2d"
@@ -289,27 +291,33 @@ export function useExplorer({
       ? `/admin/${ownInstitution.id}`
       : isSuperAdmin
         ? "/admin/super"
-        : auth.role === "petugas"
+        : auth?.role === "petugas"
           ? "/pendampingan"
-          : "/dasbor";
+          : auth
+            ? "/dasbor"
+            : "/layanan";
 
   const darkCardTitle =
     isAdminScoped && ownInstitution
       ? `Kelola ${ownInstitution.shortName}`
       : isSuperAdmin
         ? "Kendali Super Admin"
-        : auth.role === "petugas"
+        : auth?.role === "petugas"
           ? "Meja Petugas Aktif"
-          : "Wujudkan Legalitas Usaha";
+          : auth
+            ? "Wujudkan Legalitas Usaha"
+            : "Mulai Urus Izin Usaha";
 
   const darkCardSubtitle =
     isAdminScoped && ownInstitution
       ? "Verifikasi berkas masuk & proses antrean instansi Anda."
       : isSuperAdmin
         ? "Pantau seluruh 5 instansi, permohonan, dan audit sistem."
-        : auth.role === "petugas"
+        : auth?.role === "petugas"
           ? "Tanggapi konsultasi & pertanyaan pelaku UMKM."
-          : "Daftarkan UMKM, unggah berkas, dan lacak progres izin.";
+          : auth
+            ? "Daftarkan UMKM, unggah berkas, dan lacak progres izin."
+            : "Lihat syarat tiap layanan, lalu ajukan dari satu akun.";
 
   return {
     auth,

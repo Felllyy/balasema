@@ -62,6 +62,8 @@ export default async function GuidePage(props: Parameters<typeof loadGuide>[0]) 
     canManageThisService,
     businesses,
     existingApps,
+    uploadedFiles,
+    demo,
     loginReturn,
   } = model;
   const Icon = serviceIcons[service.buildingId];
@@ -165,8 +167,8 @@ export default async function GuidePage(props: Parameters<typeof loadGuide>[0]) 
               <h2>Formulir pengajuan layanan</h2>
             </div>
             <p style={{ marginTop: 8, marginBottom: 16 }}>
-              Kirim permohonan dan unggah berkas secara langsung melalui CIVITOWN. Alur verifikasi instansi
-              menyesuaikan klasifikasi risiko dan KBLI usaha Anda.
+              Pilih usaha, unggah berkasnya, lalu kirim. Tahap pemeriksaan mengikuti tingkat risiko dan KBLI
+              usaha Anda.
             </p>
             {isCitizen ? (
               <div className={platformStyles.card}>
@@ -175,6 +177,8 @@ export default async function GuidePage(props: Parameters<typeof loadGuide>[0]) 
                   serviceTitle={service.title}
                   requiredDocuments={service.requiredDocuments}
                   businesses={businesses}
+                  initialFiles={uploadedFiles}
+                  demo={demo}
                 />
               </div>
             ) : isAdmin && auth ? (
@@ -211,7 +215,7 @@ export default async function GuidePage(props: Parameters<typeof loadGuide>[0]) 
                         gap: 8,
                       }}
                     >
-                      <Lock size={17} /> Mode Informasi Publik · Di Luar Kewenangan Instansi
+                      <Lock size={17} /> Informasi publik, di luar kewenangan instansi Anda
                     </strong>
                     <p style={{ fontSize: 14, color: "#52645a", margin: "8px 0 16px" }}>
                       Layanan ini dikelola oleh <strong>{institution.shortName}</strong>, sedangkan Anda masuk
@@ -295,7 +299,7 @@ export default async function GuidePage(props: Parameters<typeof loadGuide>[0]) 
           <section>
             <div className={styles.sectionTitle}>
               <ExternalLink size={20} aria-hidden="true" />
-              <h2>Integrasi & sumber resmi pemerintah</h2>
+              <h2>Rujukan & sumber resmi pemerintah</h2>
             </div>
             <p style={{ marginTop: 10 }}>{service.legalReferralNote}</p>
             <p className={styles.verified} style={{ marginTop: 10 }}>
@@ -356,7 +360,7 @@ export default async function GuidePage(props: Parameters<typeof loadGuide>[0]) 
                   className={platformStyles.secondary}
                   style={{ minHeight: 36, fontSize: 12 }}
                 >
-                  <ShieldCheck size={14} /> Admin Login ({institution.shortName})
+                  <ShieldCheck size={14} /> Masuk petugas {institution.shortName}
                 </Link>
               </div>
             ) : null}

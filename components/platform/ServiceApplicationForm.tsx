@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { AlertCircle, CheckCircle2, FileUp, Send } from "lucide-react";
+import { AlertCircle, CheckCircle2, Send } from "lucide-react";
 import type { DocumentSpec, ServiceId } from "@/data/catalog";
 import { submitApplicationAction, type PlatformFormState } from "@/lib/platform/actions";
 import {
@@ -14,7 +14,11 @@ import {
   type RiskLevel,
 } from "@/lib/platform/institutions";
 import type { BusinessRecord } from "@/lib/platform/store";
+import DocumentUploads from "@/components/uploads/DocumentUploads";
+import type { UploadedFileInfo } from "@/lib/platform/upload-rules";
 import styles from "./platform.module.css";
+import PrivacyNotice from "./PrivacyNotice";
+import { useSubmitKeepingValues } from "./useSubmitKeepingValues";
 
 const initialState: PlatformFormState = {};
 
@@ -23,13 +27,20 @@ export default function ServiceApplicationForm({
   serviceTitle,
   requiredDocuments,
   businesses,
+  initialFiles,
+  demo,
 }: {
   serviceId: ServiceId;
   serviceTitle: string;
   requiredDocuments: DocumentSpec[];
   businesses: BusinessRecord[];
+  initialFiles: UploadedFileInfo[];
+  demo: boolean;
 }) {
   const [state, action, pending] = useActionState(submitApplicationAction, initialState);
+  const submit = useSubmitKeepingValues(action);
+  const [files, setFiles] = useState(initialFiles);
+  const [missing, setMissing] = useState<string[]>([]);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string>(
     businesses[0]?.id ?? "__new__",
   );
@@ -42,8 +53,26 @@ export default function ServiceApplicationForm({
   const activeKbli = activeBusiness ? activeBusiness.kbliCode : newKbli;
   const computedStages = resolveWorkflowStages(serviceId, activeRisk, activeKbli);
 
+  const required = requiredDocuments.filter((doc) => doc.required);
+  const isUploaded = (code: string) => files.some((file) => file.requirementCode === code);
+  const uploadedCount = required.filter((doc) => isUploaded(doc.code)).length;
+
   return (
-    <form action={action} className={styles.form} encType="multipart/form-data">
+    <form
+      action={action}
+      className={styles.form}
+      encType="multipart/form-data"
+      onSubmit={(event) => {
+        const absent = required.filter((doc) => !isUploaded(doc.code)).map((doc) => doc.code);
+        setMissing(absent);
+        if (absent.length) {
+          event.preventDefault();
+          document.getElementById(`doc_${absent[0]}`)?.focus();
+          return;
+        }
+        submit(event);
+      }}
+    >
       <input type="hidden" name="serviceId" value={serviceId} />
 
       <div className={styles.field}>
@@ -119,7 +148,7 @@ export default function ServiceApplicationForm({
           <div className={styles.formRow}>
             <div className={styles.field}>
               <label htmlFor="nb-kbli">Kode KBLI</label>
-              <input id="nb-kbli" name="newBusinessKbli" value={newKbli} onChange={(e) => setNewKbli(e.target.value)} required minLength={4} maxLength={10} />
+              <input id="nb-kbli" name="newBusinessKbli" value={newKbli} onChange={(e) => setNewKbli(e.target.value)} required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} title="Kode KBLI terdiri dari 5 angka" />
             </div>
             <div className={styles.field}>
               <label htmlFor="nb-kbli-title">Uraian Bidang KBLI</label>
@@ -137,7 +166,7 @@ export default function ServiceApplicationForm({
             </div>
             <div className={styles.field}>
               <label htmlFor="nb-nib">Nomor NIB (Opsional)</label>
-              <input id="nb-nib" name="newBusinessNib" maxLength={30} placeholder="Kosongkan bila belum memiliki NIB" />
+              <input id="nb-nib" name="newBusinessNib" inputMode="numeric" pattern="[0-9]{13}" maxLength={13} title="NIB terdiri dari 13 angka" placeholder="13 angka, kosongkan bila belum ada" />
             </div>
           </div>
           <div className={styles.field}>
@@ -152,7 +181,7 @@ export default function ServiceApplicationForm({
       )}
 
       <div className={styles.workflowPreview}>
-        <h3>Alur Verifikasi Otomatis ({riskLevelLabels[activeRisk]} · KBLI {activeKbli})</h3>
+        <h3>Tahap pemeriksaan untuk {riskLevelLabels[activeRisk]}, KBLI {activeKbli}</h3>
         <ol className={styles.workflowSteps}>
           {computedStages.map((stage) => (
             <li key={stage.stageCode}>
@@ -168,30 +197,23 @@ export default function ServiceApplicationForm({
         </ol>
       </div>
 
-      <div style={{ display: "grid", gap: 12 }}>
-        <strong style={{ fontSize: 14, color: "#183e31", display: "inline-flex", alignItems: "center", gap: 7 }}>
-          <FileUp size={16} /> Unggah Dokumen Persyaratan
-        </strong>
-        {requiredDocuments.map((doc) => (
-          <div key={doc.code} className={styles.field}>
-            <label htmlFor={`doc_${doc.code}`}>
-              {doc.label}{" "}
-              <span style={{ color: doc.required ? "#a54e2c" : "#5c6f63", fontSize: 11.5 }}>
-                ({doc.required ? "Wajib" : "Opsional"})
-              </span>
-            </label>
-            <input
-              id={`doc_${doc.code}`}
-              name={`doc_${doc.code}`}
-              type="file"
-              required={doc.required}
-              accept=".pdf,.jpg,.jpeg,.png,.webp"
-            />
-            <small>
-              {doc.description} · Format: {doc.acceptedFormats}
-            </small>
-          </div>
-        ))}
+      <div role="group" className={styles.formSection} aria-labelledby="app-documents">
+        <div className={styles.formSectionHead}>
+          <h3 id="app-documents">Dokumen persyaratan</h3>
+          <span aria-live="polite">
+            {uploadedCount} dari {required.length} berkas wajib terunggah
+          </span>
+        </div>
+        <DocumentUploads
+          scope={`layanan:${serviceId}`}
+          documents={requiredDocuments}
+          files={files}
+          onFilesChange={setFiles}
+          demo={demo}
+          disabled={pending}
+          missing={missing}
+        />
+        <PrivacyNotice />
       </div>
 
       <div className={styles.field}>
@@ -219,7 +241,7 @@ export default function ServiceApplicationForm({
       )}
 
       <button type="submit" className={styles.primary} disabled={pending}>
-        {pending ? "Mengirim permohonan & berkas…" : `Ajukan ${serviceTitle}`}
+        {pending ? "Mengirim permohonan…" : `Ajukan ${serviceTitle}`}
         <Send size={15} />
       </button>
     </form>

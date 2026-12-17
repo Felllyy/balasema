@@ -10,6 +10,7 @@ import {
 import styles from "@/components/platform/platform.module.css";
 import { loadCitizenApplicationDetail } from "@/controllers/CitizenApplicationDetail";
 import { riskLevelLabels } from "@/lib/platform/institutions";
+import { formatBytes } from "@/lib/platform/upload-rules";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -34,7 +35,19 @@ export default async function CitizenApplicationDetailPage(
   props: Parameters<typeof loadCitizenApplicationDetail>[0],
 ) {
   const model = await loadCitizenApplicationDetail(props);
-  const { query, application, business, documents, history, issued, stages, service, currentInst } = model;
+  const {
+    query,
+    application,
+    business,
+    documents,
+    history,
+    issued,
+    stages,
+    service,
+    currentInst,
+    uploadedFiles,
+    demo,
+  } = model;
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -115,7 +128,9 @@ export default async function CitizenApplicationDetailPage(
                     <strong style={{ fontSize: 15, color: "#183e31" }}>{doc.title}</strong>
                     <div style={{ fontSize: 12.5, color: "#43594d", marginTop: 4 }}>
                       Nomor: <span className={styles.mono}>{doc.documentNumber}</span> · Kode Validasi:{" "}
-                      <span className={styles.mono}>{doc.verificationCode}</span>
+                      <Link href={`/verifikasi/${doc.verificationCode}`} className={styles.codeLink}>
+                        {doc.verificationCode}
+                      </Link>
                     </div>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>
                       Berlaku hingga <strong>{formatDateOnly(doc.validUntil)}</strong> · Ditetapkan oleh{" "}
@@ -137,7 +152,7 @@ export default async function CitizenApplicationDetailPage(
                       className={styles.primary}
                       style={{ minHeight: 36, fontSize: 12.5 }}
                     >
-                      <Download size={14} /> Unduh Dokumen
+                      <Download size={14} /> Unduh Dokumen (PDF)
                     </a>
                   </div>
                 </div>
@@ -169,13 +184,21 @@ export default async function CitizenApplicationDetailPage(
                 </h2>
               </div>
               <p className={styles.lead}>
-                Petugas {currentInst.shortName} meminta revisi pada permohonan Anda. Periksa catatan pada
-                riwayat dan berkas di bawah, lalu kirim perbaikan Anda.
+                {currentInst.shortName} meminta perbaikan:{" "}
+                <strong>{history.findLast((entry) => entry.toStatus === "perlu_revisi")?.note}</strong>
               </p>
               <ResubmitForm
                 applicationId={application.id}
                 serviceId={application.serviceId}
                 requiredDocuments={service.requiredDocuments}
+                previousDocuments={documents.map((doc) => ({
+                  requirementCode: doc.requirementCode,
+                  fileName: doc.fileName,
+                  needsRevision: doc.status === "perlu_revisi" || doc.status === "ditolak",
+                  reviewNote: doc.reviewNote,
+                }))}
+                initialFiles={uploadedFiles}
+                demo={demo}
               />
             </section>
           )}
@@ -192,7 +215,7 @@ export default async function CitizenApplicationDetailPage(
                 <div>
                   <strong style={{ fontSize: 14, color: "#183e31" }}>{doc.requirementLabel}</strong>
                   <div style={{ fontSize: 12, color: "#52645a", marginTop: 2 }}>
-                    {doc.fileName} · {(doc.sizeBytes / 1024).toFixed(1)} KB · Diunggah{" "}
+                    {doc.fileName} · {formatBytes(doc.sizeBytes)} · Diunggah{" "}
                     {formatDateTime(doc.uploadedAt)}
                   </div>
                   {doc.reviewNote && (

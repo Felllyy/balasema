@@ -13,6 +13,7 @@ import {
 } from "@/lib/platform/institutions";
 import type { BusinessRecord } from "@/lib/platform/store";
 import styles from "./platform.module.css";
+import { useSubmitKeepingValues } from "./useSubmitKeepingValues";
 
 const initialState: PlatformFormState = {};
 
@@ -24,13 +25,14 @@ export default function BusinessForm({
   submitLabel?: string;
 }) {
   const [state, action, pending] = useActionState(saveBusinessAction, initialState);
+  const submit = useSubmitKeepingValues(action);
   const [kbliCode, setKbliCode] = useState(business?.kbliCode ?? "10792");
   const [kbliTitle, setKbliTitle] = useState(business?.kbliTitle ?? "Industri Kue Basah & Makanan Ringan");
   const [riskLevel, setRiskLevel] = useState<RiskLevel>(business?.riskLevel ?? "rendah");
   const [scale, setScale] = useState<BusinessScale>(business?.scale ?? "mikro");
 
   return (
-    <form action={action} className={styles.form}>
+    <form action={action} onSubmit={submit} className={styles.form}>
       {business && <input type="hidden" name="id" value={business.id} />}
       <div className={styles.formRow}>
         <div className={styles.field}>
@@ -104,8 +106,10 @@ export default function BusinessForm({
             id={`biz-kbli-${business?.id ?? "new"}`}
             name="kbliCode"
             required
-            minLength={4}
-            maxLength={10}
+            inputMode="numeric"
+            pattern="[0-9]{5}"
+            maxLength={5}
+            title="Kode KBLI terdiri dari 5 angka"
             value={kbliCode}
             onChange={(e) => setKbliCode(e.target.value)}
           />
@@ -143,9 +147,12 @@ export default function BusinessForm({
           <input
             id={`biz-nib-${business?.id ?? "new"}`}
             name="nibNumber"
-            maxLength={30}
+            inputMode="numeric"
+            pattern="[0-9]{13}"
+            maxLength={13}
+            title="NIB terdiri dari 13 angka"
             defaultValue={business?.nibNumber}
-            placeholder="Isi bila sudah memiliki NIB"
+            placeholder="13 angka, kosongkan bila belum ada"
           />
         </div>
       </div>

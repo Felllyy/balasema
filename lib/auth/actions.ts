@@ -8,6 +8,9 @@ import {
   authenticateInstitutionAdmin,
   authenticateSuperAdmin,
   ensureLocalPlatformSeed,
+  findDemoAdmin,
+  findDemoCitizen,
+  findDemoSuperAdmin,
   PlatformAccessError,
   PlatformInputError,
 } from "@/lib/platform/store";
@@ -42,8 +45,10 @@ export async function centralCitizenAuthAction(
         ? await registerAccount(form.get("name"), form.get("username"), form.get("password"))
         : await authenticate(form.get("username"), form.get("password"));
     await openCitizenSession(account.id);
-    const defaultTarget = account.role === "petugas" ? "/pendampingan" : "/";
-    destination = safeReturnPath(form.get("kembali"), defaultTarget);
+    const requested = safeReturnPath(form.get("kembali"), "/");
+    // Petugas bekerja di ruang pendampingan; halaman warga tidak berguna sebagai tujuan masuk mereka.
+    destination =
+      account.role === "petugas" && !requested.startsWith("/pendampingan") ? "/pendampingan" : requested;
   } catch (error) {
     if (error instanceof InputError) {
       return {
@@ -120,6 +125,41 @@ export async function centralSuperAdminAuthAction(
 
   revalidatePath("/", "layout");
   redirect("/admin/super");
+}
+
+/**
+ * Membuka akun contoh tanpa kata sandi. Hanya berfungsi dalam mode demo, yang diperiksa di server
+ * lewat findDemo*; di luar mode itu akun contoh tidak pernah ditemukan.
+ */
+export async function demoLoginAction(form: FormData) {
+  await ensureLocalPlatformSeed();
+  const role = str(form, "role");
+  const institutionId = str(form, "institutionId");
+  let destination: string | undefined;
+
+  if (role === "warga" || role === "petugas") {
+    const account = findDemoCitizen(role);
+    if (account) {
+      await openCitizenSession(account.id);
+      destination = role === "petugas" ? "/pendampingan" : safeReturnPath(form.get("kembali"), "/");
+    }
+  } else if (role === "admin" && isInstitutionId(institutionId)) {
+    const admin = findDemoAdmin(institutionId);
+    if (admin) {
+      await openInstitutionAdminSession(admin);
+      destination = `/admin/${institutionId}`;
+    }
+  } else if (role === "super") {
+    const admin = findDemoSuperAdmin();
+    if (admin) {
+      await openSuperAdminSession(admin);
+      destination = "/admin/super";
+    }
+  }
+
+  if (!destination) redirect("/masuk");
+  revalidatePath("/", "layout");
+  redirect(destination);
 }
 
 export async function unifiedLogoutAction() {

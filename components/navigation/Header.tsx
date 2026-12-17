@@ -35,8 +35,9 @@ interface NavItem {
 function getNavigationItems(auth: AuthIdentity | null): NavItem[] {
   if (!auth) {
     return [
-      { href: "/masuk", text: "Portal Masuk", icon: LogIn },
+      { href: "/", text: "Jelajahi Desa", icon: Compass, exact: true },
       { href: "/layanan", text: "Direktori Layanan", icon: BookOpen },
+      { href: "/verifikasi", text: "Periksa Dokumen", icon: ShieldCheck },
     ];
   }
   if (auth.role === "super_admin") {
@@ -248,7 +249,7 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
               </Link>
             ) : (
               <Link href="/masuk" className="header-cta-pill">
-                <span>Masuk Portal</span>
+                <span>Masuk / Daftar</span>
                 <span className="btn-orb" aria-hidden="true">
                   <ArrowRight size={14} />
                 </span>

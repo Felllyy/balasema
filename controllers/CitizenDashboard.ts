@@ -8,7 +8,7 @@ export async function loadCitizenDashboard({ searchParams }: { searchParams: Pro
   await ensureLocalPlatformSeed();
   const [auth, query] = await Promise.all([getCurrentAuth(), searchParams]);
   if (!auth) {
-    redirect("/akun?kembali=%2Fdasbor");
+    redirect("/masuk?kembali=%2Fdasbor");
   }
   if (auth.role === "petugas") {
     redirect("/pendampingan");

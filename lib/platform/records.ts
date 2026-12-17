@@ -164,5 +164,17 @@ export interface UploadedFilePayload {
   buffer: Buffer;
 }
 
+/** Berkas yang sudah tersimpan di server lewat unggahan terpisah. */
+export interface StoredFilePayload {
+  requirementCode: string;
+  requirementLabel: string;
+  fileName: string;
+  mimeType: string;
+  storedName: string;
+  sizeBytes: number;
+}
+
+export type SubmittedFile = UploadedFilePayload | StoredFilePayload;
+
 export type AdminWorkflowAction =
   "ditinjau" | "perlu_revisi" | "diteruskan" | "disetujui" | "ditolak" | "terbit";

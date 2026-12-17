@@ -72,7 +72,7 @@ export function StageProgressTimeline({
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <strong style={{ fontSize: 14, color: "#183e31" }}>{stage.stageName}</strong>
-                <span style={{ fontSize: 11.5, color: "#52645a" }}>· {inst.shortName}</span>
+                <span style={{ fontSize: 12, color: "#52645a" }}>· {inst.shortName}</span>
               </div>
               <p style={{ fontSize: 13, color: "#52645a", marginTop: 3, lineHeight: 1.45 }}>
                 {stage.description}
@@ -93,7 +93,7 @@ export function StageProgressTimeline({
                     textDecoration: "underline",
                   }}
                 >
-                  Integrasi Resmi: {stage.externalPortalLabel} <ExternalLink size={12} />
+                  Lanjut ke portal resmi: {stage.externalPortalLabel} <ExternalLink size={12} />
                 </a>
               )}
             </div>
@@ -117,7 +117,7 @@ export function HistoryTimeline({ history }: { history: ApplicationHistoryRecord
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                 <strong style={{ fontSize: 13.5, color: "#183e31" }}>{entry.action}</strong>
-                <time style={{ fontSize: 11.5, color: "#5f7165" }}>{formatDateTime(entry.createdAt)}</time>
+                <time style={{ fontSize: 12, color: "#5f7165" }}>{formatDateTime(entry.createdAt)}</time>
               </div>
               <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
                 <ApplicationStatusBadge status={entry.toStatus} />

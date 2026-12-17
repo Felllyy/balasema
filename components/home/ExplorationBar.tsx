@@ -47,7 +47,7 @@ export default function ExplorationBar({ state }: { state: ExplorerState }) {
           <span className="map-active-loc">
             <i
               style={{
-                backgroundColor: isSelectedLocked ? "#7c776e" : locations[item.buildingId].ink,
+                backgroundColor: isSelectedLocked ? "#6c675e" : locations[item.buildingId].ink,
               }}
             />
             {item.buildingName}

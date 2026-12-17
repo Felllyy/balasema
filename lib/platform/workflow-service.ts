@@ -8,6 +8,16 @@ import { institutions, resolveWorkflowStages } from "./institutions.ts";
 import type { AdminWorkflowAction, BusinessRecord, InstitutionAdmin, NotificationRecord } from "./records.ts";
 import { PlatformAccessError, PlatformInputError } from "./records.ts";
 import { cleanText } from "./validation.ts";
+import { workflowOptions } from "./workflow-rules.ts";
+
+const workflowActions: AdminWorkflowAction[] = [
+  "ditinjau",
+  "perlu_revisi",
+  "diteruskan",
+  "disetujui",
+  "ditolak",
+  "terbit",
+];
 
 export function processApplicationAction(
   admin: InstitutionAdmin,
@@ -17,6 +27,7 @@ export function processApplicationAction(
   targetInstitutionId?: InstitutionId,
   isSuperAdmin = false,
 ) {
+  if (!workflowActions.includes(action)) throw new PlatformInputError("Pilih tindakan pemrosesan yang tersedia.");
   const note =
     action === "perlu_revisi" || action === "ditolak"
       ? cleanText(noteInput, 5, 1500, "Tuliskan alasan atau arahan petugas minimal 5 karakter.")
@@ -37,6 +48,24 @@ export function processApplicationAction(
     }
 
     const stages = resolveWorkflowStages(app.serviceId, app.riskLevel, app.kbliCode);
+    const documents = db
+      .prepare("SELECT status FROM application_documents WHERE applicationId = ?")
+      .all(app.id) as { status: string }[];
+    const { forwardStage, finalizeBlocker } = workflowOptions(
+      stages,
+      app,
+      documents.map((doc) => doc.status),
+    );
+    if (action === "diteruskan" && targetInstitutionId !== forwardStage?.institutionId) {
+      throw new PlatformInputError(
+        forwardStage
+          ? `Tahap berikutnya adalah ${forwardStage.stageName}. Teruskan ke ${institutions[forwardStage.institutionId].shortName}.`
+          : "Tahap berikutnya masih ditangani instansi ini, jadi permohonan tidak perlu diteruskan.",
+      );
+    }
+    if ((action === "disetujui" || action === "terbit") && finalizeBlocker) {
+      throw new PlatformInputError(finalizeBlocker);
+    }
     const svc = findService(app.serviceId)!;
     const now = Date.now();
     let nextInstitution = app.currentInstitutionId;

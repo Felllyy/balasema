@@ -11,6 +11,7 @@ import { services } from "@/data/catalog";
 import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
 import { markNotificationsReadAction } from "@/lib/platform/actions";
 import { businessScaleLabels, institutions, riskLevelLabels } from "@/lib/platform/institutions";
+import { formatBytes } from "@/lib/platform/upload-rules";
 import {
   ArrowRight,
   Bell,
@@ -192,7 +193,9 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                         <th>Usaha</th>
                         <th>Instansi Aktif</th>
                         <th>Status</th>
-                        <th></th>
+                        <th>
+                          <span className={styles.srOnly}>Aksi</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -202,12 +205,12 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                             <div className={styles.mono}>{app.id}</div>
                             <div style={{ fontWeight: 620, marginTop: 2 }}>{app.title}</div>
                           </td>
-                          <td>{app.businessName}</td>
-                          <td>{institutions[app.currentInstitutionId].shortName}</td>
-                          <td>
+                          <td data-label="Usaha">{app.businessName}</td>
+                          <td data-label="Instansi">{institutions[app.currentInstitutionId].shortName}</td>
+                          <td data-label="Status">
                             <ApplicationStatusBadge status={app.status} />
                           </td>
-                          <td>
+                          <td data-action>
                             <Link
                               href={`/dasbor/permohonan/${app.id}`}
                               className={styles.secondary}
@@ -359,7 +362,7 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                           display: "flex",
                           justifyContent: "space-between",
                           marginTop: 6,
-                          fontSize: 11,
+                          fontSize: 12,
                           color: "#6d685e",
                         }}
                       >
@@ -531,7 +534,7 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                   <div style={{ borderTop: "1px solid #e2e8dd", paddingTop: 10, marginTop: 4 }}>
                     <strong
                       style={{
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: "#435c4e",
                         textTransform: "uppercase",
                         letterSpacing: ".05em",
@@ -614,15 +617,15 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                           {app.businessName} · KBLI {app.kbliCode}
                         </div>
                       </td>
-                      <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(app.submittedAt)}</td>
-                      <td>{institutions[app.currentInstitutionId].shortName}</td>
-                      <td className={styles.mono}>
+                      <td data-label="Diajukan" style={{ whiteSpace: "nowrap" }}>{formatDateTime(app.submittedAt)}</td>
+                      <td data-label="Instansi">{institutions[app.currentInstitutionId].shortName}</td>
+                      <td data-label="Tahap" className={styles.mono}>
                         {app.currentStageOrder}/{app.totalStages}
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <ApplicationStatusBadge status={app.status} />
                       </td>
-                      <td>
+                      <td data-action>
                         <Link
                           href={`/dasbor/permohonan/${app.id}`}
                           className={styles.secondary}
@@ -665,7 +668,9 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                     <strong style={{ fontSize: 15, color: "#183e31" }}>{doc.title}</strong>
                     <div style={{ fontSize: 12.5, color: "#52645a", marginTop: 4 }}>
                       Nomor: <span className={styles.mono}>{doc.documentNumber}</span> · Validasi:{" "}
-                      <span className={styles.mono}>{doc.verificationCode}</span>
+                      <Link href={`/verifikasi/${doc.verificationCode}`} className={styles.codeLink}>
+                        {doc.verificationCode}
+                      </Link>
                     </div>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>
                       Diterbitkan oleh <strong>{institutions[doc.institutionId].shortName}</strong> pada{" "}
@@ -717,7 +722,7 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                   <div>
                     <strong style={{ fontSize: 14, color: "#183e31" }}>{doc.requirementLabel}</strong>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 2 }}>
-                      {doc.fileName} · {(doc.sizeBytes / 1024).toFixed(1)} KB · {doc.applicationTitle}
+                      {doc.fileName} · {formatBytes(doc.sizeBytes)} · {doc.applicationTitle}
                     </div>
                     {doc.reviewNote && (
                       <div style={{ fontSize: 12, color: "#8c4a1d", marginTop: 4 }}>
@@ -731,8 +736,9 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                       href={`/api/documents/${doc.id}`}
                       className={styles.secondary}
                       style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
+                      aria-label={`Unduh ${doc.requirementLabel}`}
                     >
-                      <Download size={13} />
+                      <Download size={13} aria-hidden="true" />
                     </a>
                   </div>
                 </div>
@@ -769,7 +775,7 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                     style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}
                   >
                     <strong style={{ fontSize: 14, color: "#183e31" }}>{n.title}</strong>
-                    <time style={{ fontSize: 11.5, color: "#5f7165" }}>{formatDateTime(n.createdAt)}</time>
+                    <time style={{ fontSize: 12, color: "#5f7165" }}>{formatDateTime(n.createdAt)}</time>
                   </div>
                   <p style={{ fontSize: 13.5, color: "#44574d", marginTop: 4 }}>{n.message}</p>
                   {n.applicationId && (

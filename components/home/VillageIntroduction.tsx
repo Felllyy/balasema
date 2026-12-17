@@ -17,10 +17,10 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
   } = state;
   return (
     <div className="hero-copy" aria-hidden={interactionState !== "showcase" ? true : undefined}>
-      {isAdminScoped && ownInstitution ? (
+      {auth && isAdminScoped && ownInstitution ? (
         <>
           <div className="atlas-kicker">
-            WORKSPACE 3D <span /> {ownInstitution.code} <span /> TERISOLASI
+            DESA 3D <span /> {ownInstitution.code} <span /> PETUGAS
           </div>
           <h1>
             Gedung
@@ -28,8 +28,8 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
             <em>{ownInstitution.shortName}.</em>
           </h1>
           <p>
-            Aktif sebagai <strong>{auth.name}</strong> ({auth.title}). Gedung instansi Anda disorot penuh;
-            gedung lain tampil read-only sesuai kewenangan.
+            Aktif sebagai <strong>{auth.name}</strong> ({auth.title}). Gedung instansi Anda disorot;
+            gedung lain hanya menampilkan informasi publik.
           </p>
           <div className="hero-actions">
             <Link className="primary-action" href={`/admin/${ownInstitution.id}`}>
@@ -61,8 +61,8 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
             <em>Kendali 5 Instansi.</em>
           </h1>
           <p>
-            Akses pengawasan menyeluruh untuk 5 instansi pemerintah, pemantauan antrean permohonan, dan
-            kendali 7 gedung layanan secara real-time.
+            Pantau antrean permohonan di kelima instansi, buka dasbor masing-masing, dan lakukan
+            pemeriksaan jejak audit.
           </p>
           <div className="hero-actions">
             <button type="button" className="primary-action" onClick={() => enterExplore(true)}>
@@ -88,8 +88,8 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
             <em>Beragam Layanan.</em>
           </h1>
           <p>
-            Temukan layanan pemerintah dan panduan legalitas usaha dalam satu ekosistem digital yang mudah
-            dijelajahi.
+            Pilih gedung untuk melihat syarat izinnya, ajukan dari satu akun, lalu pantau siapa yang sedang
+            memeriksa berkas Anda.
           </p>
           <div className="hero-actions">
             <button type="button" className="primary-action" onClick={() => enterExplore(true)}>

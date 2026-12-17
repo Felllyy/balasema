@@ -205,7 +205,7 @@ export function resolveInstitutionActor(
 export function safeReturnPath(value: unknown, fallback = "/"): string {
   if (typeof value !== "string") return fallback;
   const trimmed = value.trim();
-  if (trimmed === "/") return "/";
+  if (trimmed === "/" || trimmed === "/akun") return trimmed;
   if (isVillageLocationPath(trimmed)) return trimmed;
   if (/^\/pendampingan(?:\?layanan=[a-z0-9-]{1,80}|\/[0-9A-F]{16})?$/.test(trimmed)) return trimmed;
   if (/^\/dasbor(?:\/permohonan\/[A-Z0-9-]{6,32})?(?:\?tab=[a-z-]+)?$/.test(trimmed)) return trimmed;

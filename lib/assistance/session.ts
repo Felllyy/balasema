@@ -1,7 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { isVillageLocationPath } from "@/data/catalog";
-import { clearAllAuthCookies, openCitizenSession } from "@/lib/auth/session";
 import { readSession } from "./store";
 
 const cookieName = "civitown_sid";
@@ -9,14 +8,6 @@ const cookieName = "civitown_sid";
 export async function currentAccount() {
   const jar = await cookies();
   return readSession(jar.get(cookieName)?.value);
-}
-
-export async function openSession(accountId: string) {
-  await openCitizenSession(accountId);
-}
-
-export async function closeSession() {
-  await clearAllAuthCookies();
 }
 
 export function returnPath(value: unknown) {

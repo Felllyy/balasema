@@ -7,19 +7,19 @@ test.skip(
 );
 
 async function register(page: Page, username: string, password: string) {
-  await page.getByLabel("Nama panggilan").fill("Warga Pengujian");
-  await page.getByLabel("Nama pengguna").fill(username);
-  await page.getByLabel("Kata sandi", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Buat akun warga" }).click();
+  await page.getByLabel("Nama Lengkap / Panggilan").fill("Warga Pengujian");
+  await page.getByLabel("Nama Pengguna").fill(username);
+  await page.getByLabel("Kata Sandi", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Buat Akun & Masuk ke Desa" }).click();
   await expect(
     page.getByRole("heading", { name: "Ajukan permohonan" }),
   ).toBeVisible();
 }
 
 async function login(page: Page, username: string, password: string) {
-  await page.getByLabel("Nama pengguna").fill(username);
-  await page.getByLabel("Kata sandi", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Masuk ke akun" }).click();
+  await page.getByLabel("Nama Pengguna").fill(username);
+  await page.getByLabel("Kata Sandi", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Masuk ke Desa CIVITOWN" }).click();
 }
 
 test("citizens and staff can resolve a private consultation and retain its history", async ({
@@ -73,9 +73,9 @@ test("citizens and staff can resolve a private consultation and retain its histo
 
     await neighbor.goto(detail);
     await expect(
-      neighbor.getByRole("heading", { name: "Selamat datang" }),
+      neighbor.getByRole("heading", { name: "Masuk Masyarakat & UMKM" }),
     ).toBeVisible();
-    await neighbor.goto("/akun?mode=daftar");
+    await neighbor.goto("/masuk?mode=daftar&kembali=%2Fpendampingan");
     await register(
       neighbor,
       "tetangga-" + randomUUID().slice(0, 8),
@@ -88,7 +88,7 @@ test("citizens and staff can resolve a private consultation and retain its histo
     ).toBeVisible();
     await expect(neighbor.getByText(message)).toHaveCount(0);
 
-    await staff.goto("/akun");
+    await staff.goto("/masuk");
     await login(staff, "petugas-qa", staffPassword);
     await expect(
       staff.getByRole("heading", { name: "Meja petugas" }),
@@ -124,12 +124,12 @@ test("citizens and staff can resolve a private consultation and retain its histo
     await expect(staff.getByText("Selesai", { exact: true })).toBeVisible();
 
     await page.goto("/akun");
-    await page.getByRole("button", { name: "Keluar" }).click();
+    await page.getByRole("button", { name: "Keluar", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Selamat datang" }),
+      page.getByRole("heading", { name: "Masuk Masyarakat & UMKM" }),
     ).toBeVisible();
     await page.goto(detail);
-    await expect(page).toHaveURL(/\/akun\?kembali=/);
+    await expect(page).toHaveURL(/\/masuk\?kembali=/);
     await login(page, username, password);
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();
     await expect(page.getByText("Selesai", { exact: true })).toBeVisible();

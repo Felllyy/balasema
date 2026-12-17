@@ -352,7 +352,7 @@ export function resolveWorkflowStages(
           stageOrder: 3,
           stageCode: "sihalal_referral",
           stageName: "Terbit Surat Pengantar & Rujukan Resmi SIHALAL BPJPH",
-          institutionId: "dlh",
+          institutionId: "dinas-umkm",
           description: "Penerbitan surat pengantar kelengkapan dokumen untuk pendaftaran resmi sertifikasi halal di SIHALAL BPJPH.",
           isExternalOfficial: true,
           externalPortalLabel: "SIHALAL BPJPH",

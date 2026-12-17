@@ -38,8 +38,8 @@ export default function Explorer(props: Parameters<typeof useExplorer>[0]) {
       className={"explorer" + (expanded ? " is-expanded" : "") + (item ? " has-selection" : "")}
       data-state={interactionState}
       data-atmosphere={mode === "3d" ? atmosphere : "siang"}
-      data-user-role={auth.role}
-      data-user-institution={auth.institutionId ?? ""}
+      data-user-role={auth?.role ?? "guest"}
+      data-user-institution={auth?.institutionId ?? ""}
       ref={hero}
       aria-label="Jelajahi desa Civitown"
       id="desa"

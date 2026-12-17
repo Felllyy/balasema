@@ -25,7 +25,7 @@
 .crumb a:hover,.guestFooter a:hover,.switch a:hover,.detailAside a:hover { text-decoration: underline; }
 .crumb span { color: var(--pine); font-weight: 640; }
 .intro { padding: 34px 0 28px; }
-.eyebrow { color: #825b39; font-size: .7rem; font-weight: 740; letter-spacing: .12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 8px; }
+.eyebrow { color: #825b39; font-size: 12px; font-weight: 740; letter-spacing: .12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 8px; }
 .intro h1 { margin: 10px 0 12px; }
 .intro p,.authForm > p { color: var(--muted); max-width: 620px; }
 .layout,.detailLayout { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(260px,.95fr); gap: 22px; align-items: start; }
@@ -120,7 +120,7 @@
 .caseLink strong,.topic,.preserved,.eventMeta strong,.profileText,.detailAside dd { overflow-wrap: anywhere; }
 .caseLink small,.caseCategory { color: var(--muted); font-size: .78rem; }
 .caseLink > svg { flex: 0 0 auto; }
-.status { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: #ede6d8; padding: 4px 10px; color: #363832; font-size: .73rem; font-weight: 650; }
+.status { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: #ede6d8; padding: 4px 10px; color: #363832; font-size: 12px; font-weight: 650; }
 .status i { width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
 .status[data-status=perlu_info] { background: #fbecd4; color: #785322; }.status[data-status=ditinjau] { background: #e2eef2; color: #305665; }.status[data-status=selesai] { background: #dceddf; color: #245d37; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
@@ -146,7 +146,7 @@
 .timelineDot { width: 9px; height: 9px; background: #a8997e; border-radius: 50%; margin-top: 6px; }
 .timelineDot[data-staff=true] { background: #1d2721; }
 .eventMeta { gap: 4px 8px; }
-.eventMeta time { margin-left: auto; font-size: .71rem; color: var(--muted); }
+.eventMeta time { margin-left: auto; font-size: 12px; color: var(--muted); }
 .eventStatus,.staffLabel { color: #685c48; font-size: .76rem; gap: 3px; }
 .eventStatus,.timeline .preserved { margin-top: 5px; }
 @media (max-width: 800px) {

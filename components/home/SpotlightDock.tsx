@@ -36,10 +36,10 @@ export default function SpotlightDock({ state }: { state: ExplorerState }) {
         <div className="dock-thumb">
           <span className="dock-pill">
             {isAdminScoped && spotlightId === authorizedBuildingId
-              ? "GEDUNG ANDA"
+              ? "Gedung Anda"
               : isSpotlightLocked
-                ? "INFO PUBLIK"
-                : "GEDUNG UNGGULAN"}
+                ? "Info publik"
+                : "Gedung desa"}
           </span>
           <Image
             src={`/world/${spotlightId}.webp`}
@@ -102,15 +102,15 @@ export default function SpotlightDock({ state }: { state: ExplorerState }) {
         </div>
         <div className="dock-metric-item">
           <ShieldCheck size={18} strokeWidth={1.6} aria-hidden="true" />
-          <strong>{String(totalScopedPending).padStart(2, "0")}</strong>
+          <strong>{auth && auth.role !== "petugas" ? String(totalScopedPending).padStart(2, "0") : "01"}</strong>
           <span>
             {isAdminScoped && ownInstitution
               ? `Antrean ${ownInstitution.code}`
               : isSuperAdmin
                 ? "Total Antrean"
-                : auth.role === "warga"
+                : auth?.role === "warga"
                   ? "Ajuan Aktif Anda"
-                  : "Akses Terpadu"}
+                  : "Akun untuk Semua"}
           </span>
         </div>
       </div>

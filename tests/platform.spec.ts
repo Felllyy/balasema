@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test.skip(
@@ -11,6 +11,25 @@ const samplePdf = {
   mimeType: "application/pdf",
   buffer: Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n"),
 };
+
+async function uploadViaModal(page: Page, trigger: RegExp) {
+  await page.getByRole("button", { name: trigger }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("input[type=file]").first().setInputFiles(samplePdf);
+  await dialog.getByRole("button", { name: "Unggah berkas" }).click();
+  await expect(dialog.getByText("Berkas tersimpan")).toBeVisible();
+  await dialog.getByRole("button", { name: "Selesai" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function signInOfficer(page: Page, institution: string, username: string, password: string, dashboard: string) {
+  await page.goto(`/admin/${institution}/login`);
+  await expect(page).toHaveURL(new RegExp(`/masuk\\?peran=admin&instansi=${institution}`));
+  await page.getByLabel("Nama Pengguna Admin Instansi").fill(username);
+  await page.getByLabel("Kata Sandi Admin", { exact: true }).fill(password);
+  await page.getByRole("button", { name: `Masuk ke Dasbor ${dashboard}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/${institution}$`));
+}
 
 test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance, and dynamic 3D map badges", async ({
   page,
@@ -35,14 +54,14 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
       p.on("pageerror", (e) => errors.push(e.message));
     }
 
-    // 1. Citizen visits /dasbor -> redirected to /akun?kembali=/dasbor -> registers -> lands on /dasbor
+    // 1. Citizen visits /dasbor -> redirected to /masuk?kembali=/dasbor -> registers -> lands on /dasbor
     await page.goto("/dasbor");
-    await expect(page).toHaveURL(/\/akun\?kembali=%2Fdasbor/);
-    await page.getByRole("link", { name: "Daftar sebagai warga" }).click();
-    await page.getByLabel("Nama panggilan").fill("Siti UMKM");
-    await page.getByLabel("Nama pengguna").fill(citizenUser);
-    await page.getByLabel("Kata sandi", { exact: true }).fill(citizenPass);
-    await page.getByRole("button", { name: "Buat akun warga" }).click();
+    await expect(page).toHaveURL(/\/masuk\?kembali=%2Fdasbor/);
+    await page.getByRole("button", { name: "Daftar Baru" }).click();
+    await page.getByLabel("Nama Lengkap / Panggilan").fill("Siti UMKM");
+    await page.getByLabel("Nama Pengguna").fill(citizenUser);
+    await page.getByLabel("Kata Sandi", { exact: true }).fill(citizenPass);
+    await page.getByRole("button", { name: "Buat Akun & Masuk ke Desa" }).click();
     await expect(page).toHaveURL(/\/dasbor$/);
     await expect(page.getByRole("heading", { name: "Halo, Siti UMKM." })).toBeVisible();
 
@@ -58,9 +77,9 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     // 3. Citizen submits SPP-IRT application (/layanan/pangan) with real file uploads
     await page.goto("/layanan/pangan");
     await expect(page.getByRole("heading", { name: "Perizinan pangan rumah tangga (SPP-IRT)" })).toBeVisible();
-    await page.locator("#doc_rancangan_label").setInputFiles(samplePdf);
-    await page.locator("#doc_alur_produksi").setInputFiles(samplePdf);
-    await page.locator("#doc_foto_dapur").setInputFiles(samplePdf);
+    await uploadViaModal(page, /Unggah berkas Rancangan Label/);
+    await uploadViaModal(page, /Unggah berkas Daftar Bahan/);
+    await uploadViaModal(page, /Unggah berkas Foto Ruang/);
     await page.getByLabel(/Catatan Tambahan/).fill("Mohon pemeriksaan label keripik pisang untuk SPP-IRT.");
     await page.getByRole("button", { name: /Ajukan Perizinan pangan rumah tangga/ }).click();
     await expect(page).toHaveURL(/\/dasbor\/permohonan\/IZN-/);
@@ -74,11 +93,7 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     await expect(perizinanPin).toHaveAttribute("data-pending-count", "1");
 
     // 5. Strict RBAC: DPMPTSP admin logs in at /admin/dpmptsp/login & CANNOT access /admin/dinkes
-    await dpmptsp.goto("/admin/dpmptsp/login");
-    await dpmptsp.getByLabel("Nama Pengguna Admin").fill("admin.dpmptsp");
-    await dpmptsp.getByLabel("Kata Sandi", { exact: true }).fill(adminPassword);
-    await dpmptsp.getByRole("button", { name: "Masuk ke Dasbor Instansi" }).click();
-    await expect(dpmptsp).toHaveURL(/\/admin\/dpmptsp$/);
+    await signInOfficer(dpmptsp, "dpmptsp", "admin.dpmptsp", adminPassword, "DPMPTSP");
     await expect(dpmptsp.getByRole("heading", { name: "Dasbor DPMPTSP." })).toBeVisible();
 
     // Attempt cross-institution access -> blocked!
@@ -88,6 +103,13 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     // 6. DPMPTSP admin verifies a document and requests revision
     await dpmptsp.goto(`/admin/dpmptsp/permohonan/${appId}`);
     await expect(dpmptsp.getByText(businessName).first()).toBeVisible();
+    // A stage cannot be skipped: issuing belongs to Dinas Kesehatan, so the option is not offered.
+    await expect(dpmptsp.locator("#wf-action option")).toHaveText([
+      "Mulai peninjauan",
+      "Minta perbaikan dari pemohon",
+      "Teruskan ke Dinas Kesehatan",
+      "Tolak permohonan",
+    ]);
     await dpmptsp.getByLabel("Tindakan Pemrosesan").selectOption("perlu_revisi");
     await dpmptsp.getByLabel(/Alasan \/ Catatan Wajib/).fill("Mohon perjelas informasi berat bersih pada rancangan label.");
     await dpmptsp.getByRole("button", { name: "Kirim Permintaan Revisi" }).click();
@@ -97,7 +119,7 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     await page.goto(appPath);
     await expect(page.getByText("Perlu Revisi").first()).toBeVisible();
     await page.getByLabel("Penjelasan Perbaikan Revisi").fill("Berat bersih 150g sudah ditambahkan pada rancangan label baru.");
-    await page.locator("#rev_rancangan_label").setInputFiles(samplePdf);
+    await uploadViaModal(page, /Ganti berkas Rancangan Label/);
     await page.getByRole("button", { name: "Ajukan Ulang Permohonan" }).click();
     await expect(page.getByText(/Perbaikan revisi berhasil diajukan ulang/)).toBeVisible();
     await expect(page.getByText("Diajukan Ulang").first()).toBeVisible();
@@ -105,7 +127,6 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     // 8. DPMPTSP admin forwards the application to Dinas Kesehatan (dinkes)
     await dpmptsp.reload();
     await dpmptsp.getByLabel("Tindakan Pemrosesan").selectOption("diteruskan");
-    await dpmptsp.getByLabel("Instansi Tujuan Penerusan").selectOption("dinkes");
     await dpmptsp.getByLabel(/Catatan Verifikasi/).fill("Berkas administrasi lengkap, diteruskan untuk uji label & sanitasi.");
     await dpmptsp.getByRole("button", { name: "Teruskan ke Instansi Tujuan" }).click();
     await expect(dpmptsp.getByText(/diteruskan dan ditangani oleh Dinas Kesehatan/)).toBeVisible();
@@ -119,11 +140,7 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     expect(statsJson1.stats.pangan.pendingApplications).toBe(1);
 
     // 9. Dinas Kesehatan admin logs in at /admin/dinkes/login and issues official document
-    await dinkes.goto("/admin/dinkes/login");
-    await dinkes.getByLabel("Nama Pengguna Admin").fill("admin.dinkes");
-    await dinkes.getByLabel("Kata Sandi", { exact: true }).fill(adminPassword);
-    await dinkes.getByRole("button", { name: "Masuk ke Dasbor Instansi" }).click();
-    await expect(dinkes).toHaveURL(/\/admin\/dinkes$/);
+    await signInOfficer(dinkes, "dinkes", "admin.dinkes", adminPassword, "Dinas Kesehatan");
     await dinkes.goto(`/admin/dinkes/permohonan/${appId}`);
     await dinkes.getByLabel("Tindakan Pemrosesan").selectOption("terbit");
     await dinkes.getByLabel(/Catatan Verifikasi/).fill("Label dan sanitasi memenuhi standar keamanan pangan. Rekomendasi SPP-IRT diterbitkan.");
@@ -144,9 +161,22 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     expect(downloadHref).toMatch(/^\/api\/issued\/TERBIT-/);
     const issuedRes = await page.request.get(downloadHref!);
     expect(issuedRes.status()).toBe(200);
-    const issuedHtml = await issuedRes.text();
-    expect(issuedHtml).toContain(businessName);
-    expect(issuedHtml).toContain("Kode Validasi:");
+    expect(issuedRes.headers()["content-type"]).toBe("application/pdf");
+    expect((await issuedRes.body()).subarray(0, 5).toString()).toBe("%PDF-");
+    const previewHtml = await (await page.request.get(downloadHref!.split("?")[0])).text();
+    expect(previewHtml).toContain(businessName);
+    expect(previewHtml).toContain("Dokumen simulasi");
+
+    // 11. Anyone can verify the document without an account, without seeing the owner's name
+    const code = previewHtml.match(/CVT-[0-9A-F]{8}/)![0];
+    const visitor = await (await browser.newContext({ baseURL })).newPage();
+    await visitor.goto("/verifikasi");
+    await visitor.getByRole("textbox", { name: "Kode validasi" }).fill(code.toLowerCase());
+    await visitor.getByRole("button", { name: "Periksa dokumen" }).click();
+    await expect(visitor.getByRole("heading", { name: "Dokumen tercatat dan masih berlaku" })).toBeVisible();
+    await expect(visitor.getByText("Diteruskan ke Dinas Kesehatan")).toBeVisible();
+    await expect(visitor.getByText("Siti UMKM")).toHaveCount(0);
+    await visitor.context().close();
 
     expect(errors).toEqual([]);
   } finally {

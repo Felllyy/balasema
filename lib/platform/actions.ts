@@ -6,22 +6,24 @@ import { findService, type InstitutionId, type ServiceId } from "@/data/catalog"
 import {
   clearAllAuthCookies,
   getCurrentAuth,
-  openInstitutionAdminSession,
   resolveInstitutionActor,
 } from "@/lib/auth/session";
 import { isInstitutionId, type DocumentStatus } from "./institutions";
 import {
-  authenticateInstitutionAdmin,
+  applicationScope,
+  assertRequiredFiles,
   createLicensingApplication,
-  ensureLocalPlatformSeed,
   markCitizenNotificationsRead,
   PlatformAccessError,
   PlatformInputError,
   processApplicationAction,
+  readDraftFiles,
   resubmitCitizenApplication,
   saveBusiness,
+  serviceScope,
   verifyApplicationDocument,
   type AdminWorkflowAction,
+  type SubmittedFile,
   type UploadedFilePayload,
 } from "./store";
 
@@ -56,30 +58,10 @@ async function extractUploadedFiles(
   return files;
 }
 
-export async function adminLoginAction(
-  _previous: PlatformFormState,
-  form: FormData,
-): Promise<PlatformFormState> {
-  await ensureLocalPlatformSeed();
-  const institutionId = str(form, "institutionId");
-  if (!isInstitutionId(institutionId)) {
-    return { message: "Instansi tidak dikenali." };
-  }
-  try {
-    const admin = await authenticateInstitutionAdmin(
-      institutionId,
-      form.get("username"),
-      form.get("password"),
-    );
-    await openInstitutionAdminSession(admin);
-  } catch (error) {
-    if (error instanceof PlatformInputError || error instanceof PlatformAccessError) {
-      return { message: error.message };
-    }
-    throw error;
-  }
-  revalidatePath("/", "layout");
-  redirect(`/admin/${institutionId}`);
+/** Berkas dari modal unggah, ditambah berkas formulir biasa ketika JavaScript tidak aktif. */
+function mergeFiles(drafts: SubmittedFile[], attached: SubmittedFile[]) {
+  const replaced = new Set(attached.map((file) => file.requirementCode));
+  return [...drafts.filter((file) => !replaced.has(file.requirementCode)), ...attached];
 }
 
 export async function adminLogoutAction(form: FormData) {
@@ -97,7 +79,7 @@ export async function saveBusinessAction(
   form: FormData,
 ): Promise<PlatformFormState> {
   const auth = await getCurrentAuth();
-  if (!auth) redirect("/akun?kembali=%2Fdasbor");
+  if (!auth) redirect("/masuk?kembali=%2Fdasbor");
   if (auth.role !== "warga") {
     return { message: "Pendaftaran usaha hanya tersedia untuk akun warga/UMKM." };
   }
@@ -137,7 +119,7 @@ export async function submitApplicationAction(
   const svc = findService(serviceId);
   if (!svc) return { message: "Layanan tidak ditemukan." };
   if (!auth) {
-    redirect(`/akun?kembali=${encodeURIComponent(`/layanan/${serviceId}`)}`);
+    redirect(`/masuk?kembali=${encodeURIComponent(`/layanan/${serviceId}`)}`);
   }
   if (auth.role !== "warga") {
     return { message: "Pengajuan izin usaha memerlukan akun warga/UMKM." };
@@ -145,6 +127,14 @@ export async function submitApplicationAction(
 
   let applicationId: string;
   try {
+    const attached = await extractUploadedFiles(
+      form,
+      svc.requiredDocuments.map((d) => ({ code: d.code, label: d.label })),
+    );
+    const files = mergeFiles(readDraftFiles(auth.id, serviceScope(serviceId)), attached);
+    // Periksa berkas lebih dulu supaya profil usaha baru tidak tersimpan dari pengajuan yang gagal.
+    assertRequiredFiles(serviceId, files);
+
     let businessId = str(form, "businessId");
     if (businessId === "__new__") {
       const created = saveBusiness(auth.id, auth.name, {
@@ -162,10 +152,6 @@ export async function submitApplicationAction(
       businessId = created.id;
     }
 
-    const files = await extractUploadedFiles(
-      form,
-      svc.requiredDocuments.map((d) => ({ code: d.code, label: d.label })),
-    );
     const createdApp = createLicensingApplication(
       { id: auth.id, name: auth.name },
       {
@@ -198,7 +184,7 @@ export async function resubmitApplicationAction(
   const applicationId = str(form, "applicationId");
   const serviceId = str(form, "serviceId") as ServiceId;
   if (!auth) {
-    redirect(`/akun?kembali=${encodeURIComponent(`/dasbor/permohonan/${applicationId}`)}`);
+    redirect(`/masuk?kembali=${encodeURIComponent(`/dasbor/permohonan/${applicationId}`)}`);
   }
   if (auth.role !== "warga") {
     return { message: "Pengajuan ulang hanya dapat dilakukan oleh pemohon UMKM." };
@@ -207,10 +193,11 @@ export async function resubmitApplicationAction(
   if (!svc) return { message: "Layanan tidak valid." };
 
   try {
-    const files = await extractUploadedFiles(
+    const attached = await extractUploadedFiles(
       form,
       svc.requiredDocuments.map((d) => ({ code: d.code, label: d.label })),
     );
+    const files = mergeFiles(readDraftFiles(auth.id, applicationScope(applicationId)), attached);
     resubmitCitizenApplication({ id: auth.id, name: auth.name }, applicationId, form.get("note"), files);
   } catch (error) {
     if (error instanceof PlatformInputError || error instanceof PlatformAccessError) {

@@ -27,6 +27,7 @@
   --ink: #1c241f;
   --muted: #615d54;
   --pine: #1e2a23;
+  --pine-mid: #1d2721;
   --pine-civic: #214e3d;
   --bronze: #855e3c;
   --paper: #f4efe6;
@@ -537,7 +538,7 @@ textarea:focus-visible {
   border-radius: 999px;
   background: #1d2721;
   color: #fcfaf4;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -548,11 +549,7 @@ textarea:focus-visible {
   z-index: 40;
 }
 .rail-item:hover .rail-tooltip,
-.rail-item:focus-visible .rail-tooltip,
-.rail-orb:hover .rail-tooltip,
-.rail-orb:focus-visible .rail-tooltip,
-.rail-action:hover .rail-tooltip,
-.rail-action:focus-visible .rail-tooltip {
+.rail-item:focus-visible .rail-tooltip {
   opacity: 1;
   transform: translate(0, -50%);
 }
@@ -562,62 +559,6 @@ textarea:focus-visible {
   background: rgba(128, 118, 100, 0.22);
   margin: 1px 0;
 }
-.rail-orb {
-  position: relative;
-  display: block;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid #ffffff;
-  box-shadow: 0 6px 14px rgba(30, 26, 20, 0.16);
-  background: #e8e2d4;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.rail-orb:hover {
-  transform: scale(1.06);
-  box-shadow: 0 8px 18px rgba(30, 26, 20, 0.22);
-}
-.rail-orb-img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.rail-action {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  border: 0;
-  background: transparent;
-  padding: 2px 0 0;
-  color: #4f4b43;
-}
-.rail-action-circle {
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-  background: rgba(255, 253, 248, 0.9);
-  border: 1px solid rgba(128, 118, 100, 0.24);
-  color: #1c241f;
-  transition: background 0.18s ease, transform 0.18s ease;
-}
-.rail-action:hover .rail-action-circle {
-  background: #1d2721;
-  color: #fcfaf4;
-  border-color: #1d2721;
-  transform: translateY(-1px);
-}
-.rail-action-label {
-  font-size: 9.5px;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  color: #5b574e;
-}
-
 .mobile-menu-button,
 .mobile-nav {
   display: none;
@@ -644,12 +585,12 @@ textarea:focus-visible {
 }
 .mobile-identity-card small {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   color: #5d5950;
 }
 .mobile-identity-role {
   display: inline-block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -689,8 +630,22 @@ textarea:focus-visible {
   width: 30px;
   height: 30px;
 }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.footer-links a {
+  padding: 5px 0;
+}
+.footer-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .footer-inner p {
-  text-align: right;
+  margin-right: auto;
   font-size: 12px;
   line-height: 1.65;
   color: var(--muted);

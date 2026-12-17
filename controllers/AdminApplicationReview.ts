@@ -5,6 +5,7 @@ import {
   getInstitutionApplicationDetail,
   PlatformAccessError,
 } from "@/lib/platform/store";
+import { workflowOptions } from "@/lib/platform/workflow-rules";
 import { notFound, redirect } from "next/navigation";
 import "server-only";
 
@@ -41,8 +42,10 @@ export async function loadAdminApplicationReview({
   if (!detail) notFound();
 
   const { application, business, documents, history, issued, stages, canAct } = detail;
-  const nextStage = stages.find(
-    (s) => s.stageOrder > application.currentStageOrder && s.institutionId !== institution,
+  const { forwardStage, finalizeBlocker } = workflowOptions(
+    stages,
+    application,
+    documents.map((doc) => doc.status),
   );
 
   return {
@@ -57,6 +60,7 @@ export async function loadAdminApplicationReview({
     issued,
     stages,
     canAct,
-    nextStage,
+    forwardTo: forwardStage?.institutionId,
+    finalizeBlocker,
   };
 }

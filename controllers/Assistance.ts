@@ -20,7 +20,7 @@ export async function loadAssistance({
       : undefined;
   const preset = services.find((item) => item.id === query.layanan);
   const back = "/pendampingan" + (preset ? "?layanan=" + preset.id : "");
-  const login = "/akun?kembali=" + encodeURIComponent(back);
+  const login = "/masuk?kembali=" + encodeURIComponent(back);
   const staff = account?.role === "petugas";
   const entries = account ? listRequests(account) : [];
   const statusFilter = Object.hasOwn(statusLabels, query.status || "") ? query.status : undefined;

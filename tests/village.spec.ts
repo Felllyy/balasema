@@ -23,7 +23,7 @@ async function blockGraphics(page: Page) {
 
 async function signInCitizen(page: Page, destination = "/") {
   const username = "warga-" + randomUUID().slice(0, 8);
-  if (destination === "/") await page.goto("/masuk");
+  await page.goto("/masuk");
   await page.getByRole("button", { name: "Daftar Baru" }).click();
   await page.getByLabel("Nama Lengkap / Panggilan").fill("Warga Desa");
   await page.getByLabel("Nama Pengguna").fill(username);
@@ -130,8 +130,7 @@ test("each directory card has its own building artwork and map destination", asy
     await expect(card.getByRole("link", {name: "Lihat " + name + " di desa"})).toHaveAttribute("href", "/?lokasi=" + id);
   }
   await page.locator('[data-service="lingkungan"]').getByRole("link", {name:"Lihat Rumah Lingkungan di desa"}).click();
-  await expect(page).toHaveURL(/\/masuk\?kembali=/);
-  await signInCitizen(page, "/?lokasi=lingkungan");
+  await expect(page).toHaveURL(/\/\?lokasi=lingkungan$/);
   await expect(page.locator('[data-building-panel="lingkungan"]')).toBeVisible();
   await expect(page.locator("[data-scene-state]")).toHaveAttribute("data-scene-state", "2d");
   await expect(page.locator("[data-building]")).toHaveCount(7);
@@ -180,10 +179,9 @@ test("mobile building sheet, mobile menu and guest account access", async ({ pag
   await expect(page).toHaveURL(/\/masuk/);
 
   await page.goto("/akun");
-  await expect(page.locator("input[type=password]")).toBeVisible();
-  const headingBox = await page.getByRole("heading", { name: "Pendampingan untuk usaha Anda." }).boundingBox();
-  const ticketBox = await page.locator("aside > div[aria-hidden]").boundingBox();
-  expect(headingBox && ticketBox && headingBox.x + headingBox.width <= ticketBox.x + 12).toBe(true);
+  await expect(page).toHaveURL(/\/masuk\?kembali=%2Fakun/);
+  // The sign-in form comes first on phones, without scrolling past the introduction.
+  await expect(page.getByLabel("Nama Pengguna")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

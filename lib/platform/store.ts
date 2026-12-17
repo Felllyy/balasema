@@ -18,6 +18,8 @@ export {
   getSuperAdminOverview,
   markCitizenNotificationsRead,
 } from "./dashboards.ts";
+export { findDemoAdmin, findDemoCitizen, findDemoSuperAdmin } from "./demo-accounts.ts";
+export { isDemoMode } from "./demo-mode.ts";
 export { ensureLocalPlatformSeed } from "./demo.ts";
 export { verifyApplicationDocument } from "./document-review.ts";
 export { readAuthorizedDocument, readAuthorizedIssuedDocument } from "./documents.ts";
@@ -41,9 +43,10 @@ export {
   type IssuedDocumentRecord,
   type NotificationRecord,
   type SuperAdmin,
+  type SubmittedFile,
   type UploadedFilePayload,
 } from "./records.ts";
-export { createLicensingApplication, resubmitCitizenApplication } from "./submission-service.ts";
+export { assertRequiredFiles, createLicensingApplication, resubmitCitizenApplication } from "./submission-service.ts";
 export {
   authenticateSuperAdmin,
   issueSuperAdminSession,
@@ -51,4 +54,13 @@ export {
   readSuperAdminSession,
   revokeSuperAdminSession,
 } from "./super-accounts.ts";
+export {
+  applicationScope,
+  deleteUploadDraft,
+  listUploadDrafts,
+  readDraftFiles,
+  saveUploadDraft,
+  serviceScope,
+} from "./upload-drafts.ts";
+export { findIssuedByCode, type PublicVerification } from "./verification.ts";
 export { processApplicationAction } from "./workflow-service.ts";

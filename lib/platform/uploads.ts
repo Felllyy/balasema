@@ -1,32 +1,29 @@
 import { randomUUID } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { UploadedFilePayload } from "./records.ts";
 import { PlatformInputError } from "./records.ts";
 import { uploadsDir } from "./storage.ts";
-// 12 hours
-
-const ALLOWED_MIME = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-
-const ALLOWED_EXT = new Set([".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
-
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+import { mimeFromContent, uploadProblem } from "./upload-rules.ts";
 
 export function validateUploadedFile(file: UploadedFilePayload) {
-  if (!file.buffer || file.buffer.byteLength === 0) {
-    throw new PlatformInputError(`Berkas "${file.requirementLabel}" kosong.`);
-  }
-  if (file.buffer.byteLength > MAX_UPLOAD_BYTES) {
-    throw new PlatformInputError(`Ukuran berkas "${file.requirementLabel}" melebihi batas 5 MB.`);
-  }
-  const ext = extname(file.fileName).toLowerCase();
-  if (!ALLOWED_EXT.has(ext) || !ALLOWED_MIME.has(file.mimeType)) {
-    throw new PlatformInputError(`Format berkas "${file.requirementLabel}" harus PDF, JPG, PNG, atau WebP.`);
-  }
+  const problem = uploadProblem({
+    name: file.fileName,
+    size: file.buffer?.byteLength ?? 0,
+    head: file.buffer?.subarray(0, 16) ?? new Uint8Array(),
+  });
+  if (problem) throw new PlatformInputError(`${file.requirementLabel}: ${problem}`);
+  // Simpan tipe hasil pemeriksaan isi, bukan tipe yang dikirim browser.
+  file.mimeType = mimeFromContent(file.buffer)!;
 }
 
 export function sanitizeFileName(raw: string) {
-  return raw.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "dokumen.pdf";
+  const extension = extname(raw).toLowerCase().replace(/[^.a-z0-9]/g, "");
+  const base = raw
+    .slice(0, raw.length - extname(raw).length)
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 110);
+  return `${base || "dokumen"}${extension || ".pdf"}`;
 }
 
 export function persistFileToDisk(buffer: Buffer, fileName: string) {
@@ -35,4 +32,8 @@ export function persistFileToDisk(buffer: Buffer, fileName: string) {
   const fullPath = join(uploadsDir(), storedName);
   writeFileSync(fullPath, buffer, { mode: 0o600 });
   return storedName;
+}
+
+export function removeStoredFile(storedName: string) {
+  rmSync(join(uploadsDir(), storedName), { force: true });
 }

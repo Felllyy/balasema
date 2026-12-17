@@ -38,7 +38,10 @@ export function saveBusiness(
 ): BusinessRecord {
   const name = cleanText(input.name, 2, 100, "Nama usaha wajib diisi (2–100 karakter).");
   const category = cleanText(input.category, 2, 80, "Pilih kategori bidang usaha.");
-  const kbliCode = cleanText(input.kbliCode, 4, 10, "Masukkan kode KBLI (4–10 karakter, contoh: 10792).");
+  const kbliCode = cleanText(input.kbliCode, 1, 20, "Masukkan kode KBLI 5 angka, contoh: 10792.");
+  if (!/^\d{5}$/.test(kbliCode)) {
+    throw new PlatformInputError("Kode KBLI terdiri dari 5 angka, contoh: 10792.");
+  }
   const kbliTitle = cleanText(input.kbliTitle, 3, 140, "Masukkan uraian bidang KBLI (3–140 karakter).");
   const risk = String(input.riskLevel || "rendah") as RiskLevel;
   if (!["rendah", "menengah_rendah", "menengah_tinggi", "tinggi"].includes(risk)) {
@@ -56,7 +59,10 @@ export function saveBusiness(
     1200,
     "Tuliskan deskripsi kegiatan usaha (10–1.200 karakter).",
   );
-  const nibNumber = typeof input.nibNumber === "string" ? input.nibNumber.trim().slice(0, 30) : "";
+  const nibNumber = typeof input.nibNumber === "string" ? input.nibNumber.replace(/[\s.-]/g, "") : "";
+  if (nibNumber && !/^\d{13}$/.test(nibNumber)) {
+    throw new PlatformInputError("NIB terdiri dari 13 angka. Kosongkan bila belum memiliki NIB.");
+  }
   const now = Date.now();
 
   return atomic((db) => {

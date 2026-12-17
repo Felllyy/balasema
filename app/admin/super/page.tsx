@@ -1,3 +1,4 @@
+import { auditActionLabel, auditActorLabel } from "@/lib/platform/audit-labels";
 import { ApplicationStatusBadge, formatDateTime } from "@/components/platform/SharedUI";
 import styles from "@/components/platform/platform.module.css";
 import { loadSuperAdminDashboard } from "@/controllers/SuperAdminDashboard";
@@ -178,7 +179,7 @@ export default async function SuperAdminDashboardPage() {
                     >
                       {String(stat?.pendingApplications ?? 0).padStart(2, "0")}
                     </strong>
-                    <span style={{ fontSize: 11, color: "#52645a" }}>Menunggu</span>
+                    <span style={{ fontSize: 12, color: "#52645a" }}>Menunggu</span>
                   </div>
                   <div
                     style={{
@@ -198,7 +199,7 @@ export default async function SuperAdminDashboardPage() {
                     >
                       {String(stat?.documentsToReview ?? 0).padStart(2, "0")}
                     </strong>
-                    <span style={{ fontSize: 11, color: "#52645a" }}>Berkas</span>
+                    <span style={{ fontSize: 12, color: "#52645a" }}>Berkas</span>
                   </div>
                 </div>
                 <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", gap: 8 }}>
@@ -257,11 +258,11 @@ export default async function SuperAdminDashboardPage() {
                           {app.businessName} · KBLI {app.kbliCode} ({riskLevelLabels[app.riskLevel]})
                         </div>
                       </td>
-                      <td>{institutions[app.currentInstitutionId].shortName}</td>
-                      <td>
+                      <td data-label="Instansi">{institutions[app.currentInstitutionId].shortName}</td>
+                      <td data-label="Status">
                         <ApplicationStatusBadge status={app.status} />
                       </td>
-                      <td>
+                      <td data-action>
                         <Link
                           href={`/admin/${app.currentInstitutionId}/permohonan/${app.id}`}
                           className={styles.secondary}
@@ -288,7 +289,7 @@ export default async function SuperAdminDashboardPage() {
           <section className={styles.card}>
             <div className={styles.cardHeader}>
               <h2>
-                <History size={18} /> Log Audit Keamanan
+                <History size={18} /> Riwayat Audit
               </h2>
             </div>
             {data.auditLogs.length ? (
@@ -296,11 +297,11 @@ export default async function SuperAdminDashboardPage() {
                 {data.auditLogs.slice(0, 12).map((log) => (
                   <div key={log.id} className={styles.notifItem} style={{ padding: "10px 12px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}>
-                      <strong style={{ color: "#183e31" }}>{log.action.replace(/_/g, " ")}</strong>
+                      <strong style={{ color: "#183e31" }}>{auditActionLabel(log.action)}</strong>
                       <span style={{ color: "#607367" }}>{formatDateTime(log.createdAt)}</span>
                     </div>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>
-                      {log.actorName} ({log.actorType})
+                      {log.actorName} ({auditActorLabel(log.actorType)})
                       {log.institutionId ? ` · ${institutions[log.institutionId].shortName}` : ""} ·{" "}
                       <span className={styles.mono}>{log.targetId}</span>
                     </div>

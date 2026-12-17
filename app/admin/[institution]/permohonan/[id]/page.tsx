@@ -12,6 +12,7 @@ import { loadAdminApplicationReview } from "@/controllers/AdminApplicationReview
 import { homePathForAuth, roleBadgeLabel } from "@/lib/auth/types";
 import { adminLogoutAction } from "@/lib/platform/actions";
 import { institutions, riskLevelLabels } from "@/lib/platform/institutions";
+import { formatBytes } from "@/lib/platform/upload-rules";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -110,7 +111,8 @@ export default async function AdminApplicationReviewPage(
     issued,
     stages,
     canAct,
-    nextStage,
+    forwardTo,
+    finalizeBlocker,
   } = model;
   return (
     <main className={styles.page}>
@@ -126,7 +128,7 @@ export default async function AdminApplicationReviewPage(
         <div className={styles.alertSuccess} role="status" style={{ marginTop: 18 }}>
           <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: 1 }} />
           <span>
-            Tindakan berhasil disimpan ke riwayat permohonan, notifikasi pemohon, dan statistik peta 3D.
+            Keputusan tersimpan. Pemohon sudah diberi tahu dan riwayat permohonan diperbarui.
           </span>
         </div>
       )}
@@ -163,7 +165,7 @@ export default async function AdminApplicationReviewPage(
               <div
                 key={doc.id}
                 className={styles.docRow}
-                style={{ flexDirection: "column", alignItems: "stretch" }}
+                style={{ flexDirection: "column", flexWrap: "nowrap", alignItems: "stretch", gap: 0 }}
               >
                 <div
                   style={{
@@ -177,7 +179,7 @@ export default async function AdminApplicationReviewPage(
                   <div>
                     <strong style={{ fontSize: 14.5, color: "#183e31" }}>{doc.requirementLabel}</strong>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 2 }}>
-                      {doc.fileName} · {(doc.sizeBytes / 1024).toFixed(1)} KB · Diunggah{" "}
+                      {doc.fileName} · {formatBytes(doc.sizeBytes)} · Diunggah{" "}
                       {formatDateTime(doc.uploadedAt)}
                     </div>
                   </div>
@@ -213,10 +215,12 @@ export default async function AdminApplicationReviewPage(
             </div>
             {canAct ? (
               <WorkflowProcessForm
+                key={`${application.status}-${forwardTo}-${finalizeBlocker}`}
                 institutionId={institution}
                 applicationId={application.id}
                 currentStatus={application.status}
-                suggestedNextInstitution={nextStage?.institutionId}
+                forwardTo={forwardTo}
+                finalizeBlocker={finalizeBlocker}
               />
             ) : (
               <div className={styles.alertInfo} style={{ marginBottom: 0 }}>

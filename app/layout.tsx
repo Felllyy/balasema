@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Header from "@/components/navigation/Header";
 import SidebarRail from "@/components/navigation/SidebarRail";
 import Brand from "@/components/navigation/Brand";
@@ -40,10 +41,15 @@ export default async function RootLayout({
               <div className="shell footer-inner">
                 <Brand />
                 <p>
-                  Platform terpadu pelayanan perizinan dan pendampingan UMKM Indonesia.
+                  Purwarupa layanan perizinan UMKM untuk tata kelola yang transparan (SDG 16).
                   <br />
-                  Izin dan sertifikat diterbitkan oleh instansi berwenang.
+                  Izin dan sertifikat resmi tetap diterbitkan oleh instansi berwenang.
                 </p>
+                <nav className="footer-links" aria-label="Tautan kaki halaman">
+                  <Link href="/layanan">Direktori layanan</Link>
+                  <Link href="/verifikasi">Periksa dokumen</Link>
+                  <Link href="/pendampingan">Pendampingan</Link>
+                </nav>
               </div>
             </footer>
           </div>

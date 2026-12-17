@@ -18,8 +18,10 @@ test("central auth portal, role persistence across 3D village navigation, strict
     if (msg.type() === "error") errors.push(msg.text());
   });
 
-  // 1. Unauthenticated access to `/` redirects to `/masuk` and protected APIs return 401
+  // 1. Guests can explore the village, while protected APIs return 401
   await page.goto("/");
+  await expect(page.locator("#desa")).toHaveAttribute("data-user-role", "guest");
+  await page.getByRole("link", { name: "Masuk / Daftar" }).click();
   await expect(page).toHaveURL(/\/masuk$/);
   await expect(page.getByRole("heading", { name: /Masuk ke Desa/ })).toBeVisible();
   expect((await page.request.get("/api/auth/me")).status()).toBe(401);
@@ -31,7 +33,7 @@ test("central auth portal, role persistence across 3D village navigation, strict
   await page.getByLabel("Pilih Instansi Pemerintah").selectOption("dinkes");
   await page.getByLabel("Nama Pengguna Admin Instansi").fill("admin.dpmptsp");
   await page.getByLabel("Kata Sandi Admin", { exact: true }).fill(adminPassword);
-  await page.getByRole("button", { name: /Masuk Workspace Dinas Kesehatan/ }).click();
+  await page.getByRole("button", { name: /Masuk ke Dasbor Dinas Kesehatan/ }).click();
   await expect(page.locator("form").getByRole("alert")).toContainText(/bukan administrator untuk Dinas Kesehatan/i);
   await expect(page).toHaveURL(/\/masuk/);
 
@@ -66,7 +68,7 @@ test("central auth portal, role persistence across 3D village navigation, strict
   await page.getByLabel("Pilih Instansi Pemerintah").selectOption("dpmptsp");
   await page.getByLabel("Nama Pengguna Admin Instansi").fill("admin.dpmptsp");
   await page.getByLabel("Kata Sandi Admin", { exact: true }).fill(adminPassword);
-  await page.getByRole("button", { name: /Masuk Workspace DPMPTSP/ }).click();
+  await page.getByRole("button", { name: /Masuk ke Dasbor DPMPTSP/ }).click();
   await expect(page).toHaveURL(/\/admin\/dpmptsp$/);
   await expect(page.getByRole("heading", { name: "Dasbor DPMPTSP." })).toBeVisible();
   await expect(page.locator(".global-header")).toHaveAttribute("data-auth-role", "admin_instansi");
@@ -144,7 +146,7 @@ test("central auth portal, role persistence across 3D village navigation, strict
   await page.getByLabel("Pilih Instansi Pemerintah").selectOption("dinkes");
   await page.getByLabel("Nama Pengguna Admin Instansi").fill("admin.dinkes");
   await page.getByLabel("Kata Sandi Admin", { exact: true }).fill(adminPassword);
-  await page.getByRole("button", { name: /Masuk Workspace Dinas Kesehatan/ }).click();
+  await page.getByRole("button", { name: /Masuk ke Dasbor Dinas Kesehatan/ }).click();
   await expect(page).toHaveURL(/\/admin\/dinkes$/);
   await expect(page.getByRole("heading", { name: "Dasbor Dinas Kesehatan." })).toBeVisible();
   await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Jelajahi Desa" }).click();

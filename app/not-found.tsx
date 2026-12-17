@@ -16,7 +16,7 @@ export default function NotFound() {
     >
       <div
         style={{
-          fontSize: "10.5px",
+          fontSize: "12px",
           fontWeight: 700,
           letterSpacing: "0.14em",
           textTransform: "uppercase",

@@ -1,3 +1,4 @@
+import { auditActionLabel } from "@/lib/platform/audit-labels";
 import { ApplicationStatusBadge, formatDateTime } from "@/components/platform/SharedUI";
 import styles from "@/components/platform/platform.module.css";
 import { loadInstitutionDashboard } from "@/controllers/InstitutionDashboard";
@@ -203,12 +204,12 @@ export default async function InstitutionDashboardPage(
                         <td>
                           <div className={styles.mono}>{app.id}</div>
                           <div
-                            style={{ fontSize: 11.5, color: "#5f7165", marginTop: 2, whiteSpace: "nowrap" }}
+                            style={{ fontSize: 12, color: "#5f7165", marginTop: 2, whiteSpace: "nowrap" }}
                           >
                             {formatDateTime(app.submittedAt)}
                           </div>
                           {!isAssignedHere && (
-                            <div style={{ fontSize: 10.5, color: "#4c6455", marginTop: 2 }}>
+                            <div style={{ fontSize: 12, color: "#4c6455", marginTop: 2 }}>
                               Di: {institutions[app.currentInstitutionId].shortName}
                             </div>
                           )}
@@ -221,14 +222,14 @@ export default async function InstitutionDashboardPage(
                         </td>
                         <td>
                           <div style={{ fontWeight: 600 }}>{app.title}</div>
-                          <div style={{ fontSize: 11.5, color: "#52645a" }}>
+                          <div style={{ fontSize: 12, color: "#52645a" }}>
                             {app.totalDocsCount} berkas ({app.pendingDocsCount} belum diverifikasi)
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <ApplicationStatusBadge status={app.status} />
                         </td>
-                        <td>
+                        <td data-action>
                           <Link
                             href={`/admin/${institution}/permohonan/${app.id}`}
                             className={isAssignedHere ? styles.primary : styles.secondary}
@@ -297,7 +298,7 @@ export default async function InstitutionDashboardPage(
                 {data.auditLogs.slice(0, 10).map((log) => (
                   <div key={log.id} className={styles.notifItem} style={{ padding: "10px 12px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}>
-                      <strong style={{ color: "#183e31" }}>{log.action.replace(/_/g, " ")}</strong>
+                      <strong style={{ color: "#183e31" }}>{auditActionLabel(log.action)}</strong>
                       <span style={{ color: "#607367" }}>{formatDateTime(log.createdAt)}</span>
                     </div>
                     <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>

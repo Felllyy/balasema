@@ -3,7 +3,6 @@ import { buildings, findService } from "@/data/catalog";
 import { getCurrentAuth } from "@/lib/auth/session";
 import { institutions } from "@/lib/platform/institutions";
 import { ensureLocalPlatformSeed } from "@/lib/platform/store";
-import { redirect } from "next/navigation";
 import "server-only";
 
 export async function loadHome({
@@ -17,18 +16,10 @@ export async function loadHome({
   const initialLocation = rawLocation && Object.hasOwn(buildings, rawLocation) ? rawLocation : null;
   const initialMode = query.mode === "eksplorasi" ? "explore" : "showcase";
 
-  // Central Authentication Portal is the mandatory entry point before entering the 3D village
-  if (!auth) {
-    if (initialLocation) {
-      redirect(`/masuk?kembali=${encodeURIComponent(`/?lokasi=${initialLocation}`)}`);
-    }
-    redirect("/masuk");
-  }
-
   const initialStats = loadMapStats(auth);
 
   const adminInst =
-    auth.role === "admin_instansi" && auth.institutionId ? institutions[auth.institutionId] : null;
+    auth?.role === "admin_instansi" && auth.institutionId ? institutions[auth.institutionId] : null;
   const adminServices = adminInst
     ? adminInst.serviceIds
         .map((id) => findService(id))

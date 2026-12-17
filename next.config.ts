@@ -5,7 +5,7 @@ const config: NextConfig = {
   devIndicators: false,
   experimental: {
     serverActions: {
-      bodySizeLimit: "8mb",
+      bodySizeLimit: "20mb",
     },
   },
   async headers() {

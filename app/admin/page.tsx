@@ -130,7 +130,7 @@ export default async function AdminPortalIndexPage() {
                     >
                       {String(stat?.pendingApplications ?? 0).padStart(2, "0")}
                     </strong>
-                    <span style={{ fontSize: 11, color: "#52645a" }}>Menunggu</span>
+                    <span style={{ fontSize: 12, color: "#52645a" }}>Menunggu</span>
                   </div>
                   <div
                     style={{
@@ -150,7 +150,7 @@ export default async function AdminPortalIndexPage() {
                     >
                       {String(stat?.documentsToReview ?? 0).padStart(2, "0")}
                     </strong>
-                    <span style={{ fontSize: 11, color: "#52645a" }}>Berkas verifikasi</span>
+                    <span style={{ fontSize: 12, color: "#52645a" }}>Berkas verifikasi</span>
                   </div>
                 </div>
               ) : (

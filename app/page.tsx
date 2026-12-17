@@ -1,4 +1,5 @@
 import Explorer from "@/components/home/Explorer";
+import PurposeSection from "@/components/home/PurposeSection";
 import { locations } from "@/components/world/locations";
 import { loadHome } from "@/controllers/Home";
 import { institutions } from "@/lib/platform/institutions";
@@ -43,7 +44,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
       {/* FULL-VIEWPORT ARCHITECTURAL 3D CANVAS */}
       <div className="home-hero-frame">
         <Explorer
-          key={`${auth.role}-${auth.institutionId ?? "all"}-${initialLocation ?? "default"}-${initialMode}`}
+          key={`${auth?.role ?? "guest"}-${auth?.institutionId ?? "all"}-${initialLocation ?? "default"}-${initialMode}`}
           auth={auth}
           initialLocation={initialLocation}
           initialMode={initialMode}
@@ -53,7 +54,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
 
       {/* ASYMMETRICAL EDITORIAL CONTENT BELOW THE FOLD */}
       <div className="home-below shell">
-        {adminInst ? (
+        {auth && adminInst ? (
           <>
             <section className="featured-section" aria-labelledby="featured-title">
               <div className="section-intro" data-animate="mask">
@@ -140,6 +141,8 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
           </>
         ) : (
           <>
+            {!auth && <PurposeSection />}
+
             {/* ASYMMETRICAL EDITORIAL SHOWCASE: 1 Featured Lead + 2 Stacked Duo */}
             <section className="featured-section" aria-labelledby="featured-title">
               <div className="section-intro" data-animate="mask">
@@ -291,7 +294,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
               </div>
             </section>
 
-            {auth.role === "super_admin" ? (
+            {auth?.role === "super_admin" ? (
               <section className="help-band" data-animate="rise">
                 <span className="help-symbol">
                   <ShieldCheck size={24} />

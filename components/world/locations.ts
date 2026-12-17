@@ -5,12 +5,12 @@ export type Atmosphere = "siang" | "senja";
 
 export const locations = {
   perizinan: { x: -10, z: -3.65, height: 4.3, number: "01", ink: "#36645b" },
-  umkm: { x: -9.95, z: 3.9, height: 3.65, number: "02", ink: "#a75e3f" },
-  pangan: { x: 9.7, z: -3.85, height: 3.85, number: "03", ink: "#617645" },
-  halal: { x: 9.75, z: 3.9, height: 4.95, number: "04", ink: "#5a7870" },
-  informasi: { x: 0, z: -4.1, height: 5.72, number: "05", ink: "#8b713c" },
-  bangunan: { x: -6.5, z: -10.35, height: 4.65, number: "06", ink: "#9b622c" },
-  lingkungan: { x: 6.15, z: -10.35, height: 3.7, number: "07", ink: "#337e73" },
+  umkm: { x: -9.95, z: 3.9, height: 3.65, number: "02", ink: "#9c5639" },
+  pangan: { x: 9.7, z: -3.85, height: 3.85, number: "03", ink: "#5a6f40" },
+  halal: { x: 9.75, z: 3.9, height: 4.95, number: "04", ink: "#557069" },
+  informasi: { x: 0, z: -4.1, height: 5.72, number: "05", ink: "#7d6536" },
+  bangunan: { x: -6.5, z: -10.35, height: 4.65, number: "06", ink: "#8f5a28" },
+  lingkungan: { x: 6.15, z: -10.35, height: 3.7, number: "07", ink: "#2f766b" },
 } as const satisfies Record<BuildingId, { x: number; z: number; height: number; number: string; ink: string }>;
 
 /** Footprint of each service building in world units (x = east, z = south). */
