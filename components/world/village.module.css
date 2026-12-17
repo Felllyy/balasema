@@ -21,28 +21,29 @@
   left: calc(50% + var(--poster-x) * var(--map-width)); top: calc(50% + var(--poster-y) * var(--map-height));
   transform: translate(-50%, calc(-100% - 9px));
   white-space: nowrap; color: #202823; font-family: inherit; font-size: 12px; line-height: 1; font-weight: 640;
-  background: rgba(253, 250, 243, .9);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, .86);
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(32, 28, 21, .14), 0 1px 0 rgba(255, 255, 255, .88) inset;
+  background: rgba(255, 255, 255, .95);
+  border: 1px solid rgba(233, 228, 215, .95);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(32, 28, 21, .13);
   transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .2s ease, transform .18s cubic-bezier(.22, 1, .36, 1);
 }
 .pin::after { content: ""; position: absolute; top: calc(100% - 1px); left: 50%; height: 9px; width: 1.5px; background: rgba(74, 83, 73, .65); transform: translateX(-50%); }
-.pin::before { content: ""; position: absolute; top: calc(100% + 6px); left: 50%; height: 6.5px; width: 6.5px; border-radius: 50%; background: var(--pin-color, #466d54); border: 1.5px solid #fcf9f0; transform: translateX(-50%); box-shadow: 0 2px 5px rgba(24, 34, 28, .28); }
-.number { background: var(--pin-color); color: #fffdf8; display: grid; place-items: center; height: 20px; min-width: 20px; padding: 0 4px; border-radius: 999px; font: 680 12px/1 ui-monospace, monospace; }
+.pin::before { content: ""; position: absolute; top: calc(100% + 6px); left: 50%; height: 6.5px; width: 6.5px; border-radius: 50%; background: var(--pin-color, #466d54); border: 1.5px solid var(--surface); transform: translateX(-50%); box-shadow: 0 2px 5px rgba(24, 34, 28, .28); }
+.number { background: var(--pin-color); color: var(--surface); display: grid; place-items: center; height: 20px; min-width: 20px; padding: 0 4px; border-radius: 5px; font: 700 11.5px/1 var(--font-sans, system-ui, sans-serif); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .badge {
   position: absolute;
-  bottom: calc(100% + 5px);
-  left: 50%;
-  transform: translateX(-50%);
+  top: -8px;
+  right: -8px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #8f4f2f;
-  color: #fffdf6;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #9a5530;
+  color: var(--surface);
   border: 1px solid rgba(255, 250, 240, .92);
   font: 700 12px/1.1 var(--font-sans, system-ui, sans-serif);
   letter-spacing: .03em;
@@ -57,10 +58,33 @@
   background: #f8dfa3;
   flex: none;
 }
-.badgeCompact { display: none; }
+.badge i, .badgeText { display: none; }
+.badgeCompact { display: inline; font-variant-numeric: tabular-nums; }
+/* Reveal the full status ("01 Ajuan Anda") only for the label the user is pointing at */
+.pin:hover .badge,
+.pin:focus-visible .badge,
+.pin[aria-pressed="true"] .badge {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  height: auto;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.pin:hover .badge i,
+.pin:focus-visible .badge i,
+.pin[aria-pressed="true"] .badge i { display: block; }
+.pin:hover .badgeText,
+.pin:focus-visible .badgeText,
+.pin[aria-pressed="true"] .badgeText { display: inline; }
+.pin:hover .badgeCompact,
+.pin:focus-visible .badgeCompact,
+.pin[aria-pressed="true"] .badgeCompact { display: none; }
 .badgeOwn {
-  background: #1d2822;
-  border-color: rgba(250, 246, 236, .92);
+  background: var(--brand-forest-deep);
+  border-color: rgba(255, 255, 255, .92);
   box-shadow: 0 4px 12px rgba(20, 32, 26, .3);
 }
 .badgeOwn i {
@@ -72,7 +96,7 @@
   letter-spacing: .04em;
   text-transform: uppercase;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgba(114, 110, 100, .14);
   color: #5e5a51;
 }
@@ -101,14 +125,14 @@
   color: #f0ece4;
 }
 /* Pin lain mundur lewat latar dan bayangan, bukan opasitas, agar tulisannya tetap terbaca. */
-.pin[data-receded="true"] { background: rgba(250, 246, 237, .8); box-shadow: 0 2px 6px rgba(32, 28, 21, .08); }
-.pin:hover,.pin:focus-visible { z-index: 3; opacity: 1; background: #1d2721; border-color: #16201a; color: #fcfaf4; transform: translate(-50%, calc(-100% - 11px)); box-shadow: 0 10px 24px rgba(22, 32, 26, .28); }
-.pin[aria-pressed="true"] { z-index: 4; opacity: 1; background: #1d2721; border-color: #16201a; color: #fcfaf4; box-shadow: 0 10px 24px rgba(22, 32, 26, .28), 0 0 0 3.5px rgba(252, 249, 242, .85); }
+.pin[data-receded="true"] { background: rgba(255, 255, 255, .8); box-shadow: 0 2px 6px rgba(32, 28, 21, .08); }
+.pin:hover,.pin:focus-visible { z-index: 3; opacity: 1; background: var(--action); border-color: var(--brand-forest-deep); color: var(--surface); transform: translate(-50%, calc(-100% - 11px)); box-shadow: 0 10px 24px rgba(22, 32, 26, .28); }
+.pin[aria-pressed="true"] { z-index: 4; opacity: 1; background: var(--action); border-color: var(--brand-forest-deep); color: var(--surface); box-shadow: 0 10px 24px rgba(22, 32, 26, .28), 0 0 0 3.5px rgba(255, 255, 255, .85); }
 .pin:focus-visible { outline: 3px solid #a57042; outline-offset: 3px; }
 .stage[data-scene-state="3d"] .pin { left: var(--live-x); top: var(--live-y); }
 .stage[data-scene-state="3d"] .pin[data-visible="false"] { opacity: 0; pointer-events: none; visibility: hidden; }
 @container (max-width: 860px) {
-  .pin { height: 27px; padding: 3px; border-radius: 999px; }
+  .pin { height: 27px; padding: 3px; border-radius: 7px; }
   .pin .name,
   .pin .lockTag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pin:hover,.pin:focus-visible,.pin[aria-pressed="true"] { padding-right: 10px; }

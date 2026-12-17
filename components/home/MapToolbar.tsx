@@ -27,12 +27,6 @@ export default function MapToolbar({ state }: { state: ExplorerState }) {
       </div>
 
       <div className="hud-right-cluster">
-        <div className="hero-pillars" aria-hidden="true">
-          <span>TERPADU</span>
-          <span>TRANSPARAN</span>
-          <span>7 GEDUNG</span>
-          <span>UMKM DIGITAL</span>
-        </div>
         {mode === "3d" ? (
           <button
             type="button"

@@ -36,14 +36,24 @@ export default function SidebarRail({ auth: serverAuth }: { auth?: AuthIdentity 
   const auth = serverAuth !== undefined ? serverAuth : ctxAuth;
   const pathname = usePathname();
   const [homeState, setHomeState] = useState<"showcase" | "explore" | "focus">("showcase");
+  const [pastCanvas, setPastCanvas] = useState(false);
 
   useEffect(() => {
     function onVillageState(event: Event) {
       const detail = (event as CustomEvent<"showcase" | "explore" | "focus">).detail;
       if (detail === "showcase" || detail === "explore" || detail === "focus") setHomeState(detail);
     }
+    // The rail controls only the 3D canvas; hide it once the canvas has mostly scrolled away.
+    function onScroll() {
+      setPastCanvas(window.scrollY > window.innerHeight * 0.55);
+    }
+    onScroll();
     window.addEventListener("civitown:village-state", onVillageState);
-    return () => window.removeEventListener("civitown:village-state", onVillageState);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("civitown:village-state", onVillageState);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   if (pathname !== "/") return null;
@@ -56,7 +66,12 @@ export default function SidebarRail({ auth: serverAuth }: { auth?: AuthIdentity 
   ] as const;
 
   return (
-    <aside className="sidebar-rail" data-home-canvas="true" aria-label="Kendali tampilan desa">
+    <aside
+      className="sidebar-rail"
+      data-home-canvas="true"
+      data-hidden={pastCanvas ? "true" : "false"}
+      aria-label="Kendali tampilan desa"
+    >
       <div className="rail-group">
         {modes.map(({ mode, label, icon: Icon, active }) => (
           <button

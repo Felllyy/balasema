@@ -51,7 +51,7 @@ const authorizedEmissive = new Color("#4c9c72");
 const fullBuildingTint = new Color("#ffffff");
 const lockedBuildingTint = new Color("#9ba39b");
 
-function objectSite(object: Object3D): BuildingId | undefined {
+export function objectSite(object: Object3D): BuildingId | undefined {
   let ancestor: Object3D | null = object;
   while (ancestor) {
     if (Object.hasOwn(locations, ancestor.name)) return ancestor.name as BuildingId;
@@ -59,7 +59,7 @@ function objectSite(object: Object3D): BuildingId | undefined {
   }
 }
 
-function disposeScene(scene: Group) {
+export function disposeScene(scene: Group) {
   const materials = new Set<Material>(), geometries = new Set<BufferGeometry>();
   scene.traverse(node => {
     if (!(node instanceof Mesh)) return;
@@ -75,7 +75,7 @@ function disposeScene(scene: Group) {
  * Warm ivory sky dome, sunlit golden bounce orb, soft horizon band, and warm sage-stone ground
  * so roofs, stucco, and canal water reflect natural architectural daylight.
  */
-function buildStudioEnvironment(gl: WebGLRenderer) {
+export function buildStudioEnvironment(gl: WebGLRenderer) {
   const pmrem = new PMREMGenerator(gl);
   pmrem.compileEquirectangularShader();
   const envScene = new ThreeScene();

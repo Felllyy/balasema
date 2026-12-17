@@ -2,9 +2,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(128, 118, 100, 0.26);
-  border-radius: 16px;
-  background: #fffdf8;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
 }
 .item {
   display: flex;
@@ -15,7 +15,7 @@
   padding: 15px 16px;
 }
 .item + .item {
-  border-top: 1px solid rgba(128, 118, 100, 0.18);
+  border-top: 1px solid var(--line-soft);
 }
 .item[data-missing="true"] {
   box-shadow: inset 3px 0 0 #a53c24;
@@ -33,12 +33,12 @@
   gap: 3px 9px;
   font-size: 14.5px;
   font-weight: 640;
-  color: #1c241f;
+  color: var(--ink);
 }
 .itemText strong span {
   font-size: 12.5px;
   font-weight: 560;
-  color: #6a655b;
+  color: var(--muted);
 }
 .itemText strong span[data-tone="warn"] {
   color: #8a4b16;
@@ -47,7 +47,7 @@
 .itemText > span {
   font-size: 13px;
   line-height: 1.45;
-  color: #615d54;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 .itemText em {
@@ -87,7 +87,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #6a655b;
+  color: var(--muted);
 }
 .remove:hover {
   background: #f7e6df;
@@ -102,9 +102,9 @@
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 24px;
-  background: #fcfaf4;
-  color: #1c241f;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: 0 30px 80px rgba(22, 26, 22, 0.3);
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -160,18 +160,18 @@
 .step {
   font-size: 13px;
   font-weight: 600;
-  color: #825b39;
+  color: var(--bronze-ink);
 }
 .head h2 {
   margin-top: 5px;
-  font: 400 30px/1.08 var(--font-display, Georgia, serif);
-  letter-spacing: -0.02em;
+  font: var(--type-h2);
+  letter-spacing: var(--track-heading);
 }
 .head h2 + p {
   margin-top: 8px;
   font-size: 14.5px;
   line-height: 1.5;
-  color: #55524a;
+  color: var(--muted);
 }
 .close {
   flex: none;
@@ -183,10 +183,10 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #1c241f;
+  color: var(--ink);
 }
 .close:hover:not(:disabled) {
-  background: #ede6d9;
+  background: var(--surface-hover);
 }
 .close:disabled {
   opacity: 0.35;
@@ -203,7 +203,7 @@
 }
 .note {
   padding: 11px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: #fbf0dc;
   color: #6f4113;
   font-size: 14px;
@@ -216,8 +216,8 @@
   gap: 7px;
   padding: 30px 20px;
   border: 1.5px dashed rgba(96, 88, 72, 0.5);
-  border-radius: 16px;
-  background: #fffdf8;
+  border-radius: var(--radius-control);
+  background: var(--surface);
   text-align: center;
   font-size: 15px;
   cursor: pointer;
@@ -226,7 +226,7 @@
     border-color 0.15s ease;
 }
 .drop svg {
-  color: #825b39;
+  color: var(--bronze-ink);
 }
 .drop strong {
   text-decoration: underline;
@@ -234,12 +234,12 @@
 }
 .drop small {
   font-size: 13px;
-  color: #615d54;
+  color: var(--muted);
 }
 .drop:hover,
 .drop[data-dragging="true"] {
-  background: #f4eddf;
-  border-color: #825b39;
+  background: var(--surface-2);
+  border-color: var(--bronze-ink);
 }
 .drop input,
 .textButton input {
@@ -253,13 +253,13 @@
 }
 .drop:focus-within,
 .textButton:focus-within {
-  outline: 3px solid #9e6b3f;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .current {
   font-size: 13.5px;
   line-height: 1.5;
-  color: #55524a;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -269,9 +269,9 @@
   align-items: center;
   gap: 6px 14px;
   padding: 14px;
-  border: 1px solid rgba(128, 118, 100, 0.3);
-  border-radius: 16px;
-  background: #fffdf8;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
 }
 .file[data-phase="saved"] {
   border-color: #a9cbb0;
@@ -282,8 +282,8 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 10px;
-  background: #ede6d9;
+  border-radius: var(--radius-field);
+  background: var(--surface-hover);
   color: #5b4a37;
   overflow: hidden;
 }
@@ -309,7 +309,7 @@
 }
 .fileText span {
   font-size: 13px;
-  color: #615d54;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .fileActions {
@@ -323,7 +323,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-field);
   background: transparent;
   color: #7a5434;
   font-size: 14px;
@@ -333,14 +333,14 @@
   cursor: pointer;
 }
 .textButton:hover {
-  color: #1c241f;
+  color: var(--ink);
 }
 .bar {
   grid-column: 1 / -1;
   height: 6px;
   margin-top: 6px;
-  border-radius: 999px;
-  background: #e4dccb;
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover);
   overflow: hidden;
 }
 .bar i {
@@ -374,7 +374,7 @@
 .demo {
   font-size: 13.5px;
   line-height: 1.5;
-  color: #55524a;
+  color: var(--muted);
 }
 .demo .textButton {
   min-height: 28px;
@@ -431,7 +431,7 @@
     position: sticky;
     bottom: 0;
     padding: 14px 20px calc(18px + env(safe-area-inset-bottom));
-    background: linear-gradient(to top, #fcfaf4 78%, rgba(252, 250, 244, 0));
+    background: linear-gradient(to top, var(--surface) 78%, rgba(255, 255, 255, 0));
   }
   .foot button {
     flex: 1;

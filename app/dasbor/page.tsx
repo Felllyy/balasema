@@ -47,15 +47,10 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
     const { auth } = model;
     return (
       <main className={styles.page}>
-        <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
+        <section className={`${styles.card} ${styles.statePanel}`}>
           <ShieldAlert size={42} color="#214f3e" style={{ margin: "0 auto 12px" }} />
           <h1
-            style={{
-              fontFamily: "var(--font-display, Georgia, serif)",
-              fontSize: 36,
-              color: "#183e31",
-              fontWeight: 400,
-            }}
+            className={styles.stateTitle}
           >
             Dasbor Khusus Pelaku UMKM
           </h1>
@@ -344,10 +339,7 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                 <h2>
                   <Bell size={18} /> Notifikasi Terbaru
                 </h2>
-                <Link
-                  href="/dasbor?tab=notifikasi"
-                  style={{ fontSize: 12.5, fontWeight: 650, color: "#825b39" }}
-                >
+                <Link href="/dasbor?tab=notifikasi" className={styles.textLink}>
                   Semua
                 </Link>
               </div>
@@ -355,24 +347,16 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
                 <div className={styles.notifList}>
                   {data.notifications.slice(0, 4).map((n) => (
                     <div key={n.id} className={styles.notifItem} data-unread={n.isRead === 0}>
-                      <strong style={{ fontSize: 13, color: "#1c241f" }}>{n.title}</strong>
-                      <p style={{ fontSize: 12.5, color: "#5b574e", marginTop: 3 }}>{n.message}</p>
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          marginTop: 6,
-                          fontSize: 12,
-                          color: "#6d685e",
-                        }}
-                      >
-                        <span>{formatDateTime(n.createdAt)}</span>
+                      <strong className={styles.notifTitle}>
+                        {n.isRead === 0 && <span className="sr-only">Belum dibaca: </span>}
+                        {n.title}
+                      </strong>
+                      <p className={styles.notifBody}>{n.message}</p>
+                      <div className={styles.notifMeta}>
+                        <time>{formatDateTime(n.createdAt)}</time>
                         {n.applicationId && (
-                          <Link
-                            href={`/dasbor/permohonan/${n.applicationId}`}
-                            style={{ fontWeight: 650, color: "#825b39" }}
-                          >
-                            Buka detail →
+                          <Link href={`/dasbor/permohonan/${n.applicationId}`} className={styles.notifLink}>
+                            Buka detail <ArrowRight size={13} aria-hidden="true" />
                           </Link>
                         )}
                       </div>
@@ -771,20 +755,19 @@ export default async function CitizenDashboardPage(props: Parameters<typeof load
             <div className={styles.notifList}>
               {data.notifications.map((n) => (
                 <article key={n.id} className={styles.notifItem} data-unread={n.isRead === 0}>
-                  <div
-                    style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}
-                  >
-                    <strong style={{ fontSize: 14, color: "#183e31" }}>{n.title}</strong>
-                    <time style={{ fontSize: 12, color: "#5f7165" }}>{formatDateTime(n.createdAt)}</time>
+                  <div className={styles.notifHead}>
+                    <strong className={styles.notifTitle}>
+                      {n.isRead === 0 && <span className="sr-only">Belum dibaca: </span>}
+                      {n.title}
+                    </strong>
+                    <time className={styles.notifTime}>{formatDateTime(n.createdAt)}</time>
                   </div>
-                  <p style={{ fontSize: 13.5, color: "#44574d", marginTop: 4 }}>{n.message}</p>
+                  <p className={styles.notifBody}>{n.message}</p>
                   {n.applicationId && (
-                    <div style={{ marginTop: 8 }}>
-                      <Link
-                        href={`/dasbor/permohonan/${n.applicationId}`}
-                        style={{ fontSize: 12.5, fontWeight: 650, color: "#214f3e" }}
-                      >
-                        Buka detail permohonan {n.applicationId} →
+                    <div className={styles.notifMeta}>
+                      <Link href={`/dasbor/permohonan/${n.applicationId}`} className={styles.notifLink}>
+                        Buka detail permohonan {n.applicationId}{" "}
+                        <ArrowRight size={13} aria-hidden="true" />
                       </Link>
                     </div>
                   )}

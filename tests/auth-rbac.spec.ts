@@ -161,10 +161,12 @@ test("central auth portal, role persistence across 3D village navigation, strict
   // 11. Logout -> Login as Super Admin -> full cross-institution access on `/admin/super`, `/`, and APIs
   await page.getByRole("button", { name: "Keluar dari akun" }).click();
   await expect(page).toHaveURL(/\/masuk$/);
-  await page.getByRole("tab", { name: "Super Admin" }).click();
-  await page.getByLabel("Nama Pengguna Super Admin").fill("superadmin");
-  await page.getByLabel("Kata Sandi Super Admin", { exact: true }).fill(adminPassword);
-  await page.getByRole("button", { name: "Masuk sebagai Super Admin" }).click();
+  // Portal publik tidak lagi menawarkan peran Super Admin; koordinator masuk lewat /system-access.
+  await expect(page.getByRole("tab", { name: "Super Admin" })).toHaveCount(0);
+  await page.goto("/system-access");
+  await page.getByLabel("Nama pengguna").fill("superadmin");
+  await page.getByLabel("Kata sandi", { exact: true }).fill(adminPassword);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/super$/);
   await expect(page.getByRole("heading", { name: "Kendali Lintas Instansi." })).toBeVisible();
   expect((await page.request.get("/api/admin/dpmptsp/applications")).status()).toBe(200);

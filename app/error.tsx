@@ -8,7 +8,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
   return (
     <main className={styles.page}>
       <section className={styles.card} style={{ maxWidth: 620, margin: "48px auto" }}>
-        <h1 style={{ font: "400 40px/1.05 var(--font-display)", letterSpacing: "-.03em" }}>
+        <h1 style={{ font: "var(--type-h1)", letterSpacing: "var(--track-display)" }}>
           Halaman ini belum bisa dibuka.
         </h1>
         <p className={styles.lead} style={{ marginTop: 12 }}>

@@ -1,47 +1,131 @@
 @import "tailwindcss";
-@font-face {
-  font-family: "DM Sans";
-  font-style: normal;
-  font-weight: 100 1000;
-  font-display: swap;
-  src: url("/fonts/dm-sans.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/instrument-serif.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/instrument-serif-italic.woff2") format("woff2");
-}
+/* Fonts are loaded by next/font in app/layout.tsx (Plus Jakarta Sans, self-hosted at build time).
+   --font-jakarta is set on <html> by that loader. */
 
 :root {
-  --font-sans: "DM Sans", Arial, sans-serif;
-  --font-display: "Instrument Serif", Georgia, serif;
-  --ink: #1c241f;
-  --muted: #615d54;
-  --pine: #1e2a23;
-  --pine-mid: #1d2721;
-  --pine-civic: #214e3d;
-  --bronze: #855e3c;
-  --paper: #f4efe6;
-  --surface: #fcfaf4;
-  --surface-sand: #ece5d8;
-  --glass: rgba(253, 250, 244, 0.8);
-  --glass-strong: rgba(253, 250, 244, 0.92);
-  --line: rgba(128, 118, 100, 0.22);
-  --line-soft: rgba(128, 118, 100, 0.14);
-  --shadow-soft: 0 18px 46px rgba(34, 29, 22, 0.07), 0 2px 8px rgba(34, 29, 22, 0.035);
-  --shadow-float: 0 22px 54px rgba(26, 22, 16, 0.12), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
-  --rail-gutter: 88px;
-  --container-max: 1240px;
-  --folio-max: 1520px;
+  /* ---------------------------------------------------------------- TYPE */
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, monospace;
+
+  /* Type scale (font shorthand). One family, hierarchy carried by size + weight + tracking. */
+  --type-display: 750 clamp(38px, 3.5vw, 54px) / 1.04 var(--font-sans); /* hero */
+  --type-h1: 720 clamp(30px, 3vw, 42px) / 1.1 var(--font-sans); /* page heading */
+  --type-h2: 700 clamp(22px, 1.8vw, 28px) / 1.2 var(--font-sans); /* section heading */
+  --type-h3: 680 18px / 1.35 var(--font-sans); /* card / sub heading */
+  --type-body: 450 15px / 1.6 var(--font-sans);
+  --type-support: 450 14px / 1.55 var(--font-sans);
+  --type-caption: 500 12.5px / 1.45 var(--font-sans);
+  --type-overline: 700 11.5px / 1.4 var(--font-sans); /* + uppercase, 0.1em */
+  --type-label: 600 13.5px / 1.35 var(--font-sans);
+  --type-nav: 600 13.5px / 1 var(--font-sans);
+  --type-button: 650 14px / 1 var(--font-sans);
+  --track-display: -0.035em;
+  --track-heading: -0.025em;
+  --track-overline: 0.1em;
+
+  /* ------------------------------------------------------------- COLOUR */
+  /* High-contrast earthy modern. Light earth surfaces, deep forest bands, terracotta used sparingly.
+     Raw brand hues live here; components use the semantic names below. */
+  --brand-cream: #ece6d6; /* legacy, kept for old selectors */
+  --brand-ivory: #f7f7f2; /* light text on dark surfaces */
+  --brand-forest: #1e352b; /* deep forest: buttons, high-impact bands */
+  --brand-forest-deep: #172a22; /* darkest band: story stage, footer */
+  --brand-forest-2: #304a3d; /* secondary dark surface: cards on dark bands */
+  --brand-sage: #879b80;
+  --brand-sage-soft: #a9bca2;
+  --brand-terracotta: #bd7148; /* emphasis on large type & non-text marks (3.5:1 on white) */
+  --brand-sand: #d8c6a2;
+
+  /* Light surface ladder: page → white containers → greener secondary planes */
+  --bg: #f7f7f2; /* main page background */
+  --surface: #ffffff; /* primary container */
+  --surface-2: #eff1e9; /* secondary surface: inset areas, tracks, resting chips */
+  --surface-sage: #e4ebdf; /* soft sage bands and panels */
+  --surface-sand: #ebede3; /* segmented-control tracks */
+  --surface-hover: #e6eadf; /* hover wash for neutral controls */
+  --surface-raised: #ffffff; /* dialogs, menus, inputs */
+  --surface-inverse: var(--brand-forest); /* dark brand bands */
+
+  /* Dark surface ladder */
+  --surface-dark: var(--brand-forest-deep);
+  --surface-dark-2: var(--brand-forest-2);
+  --on-dark: #f7f7f2; /* 14.9:1 on --surface-dark */
+  --on-dark-2: rgba(247, 247, 242, 0.74); /* supporting text on dark (≈8:1) */
+  --dark-line: rgba(247, 247, 242, 0.14);
+
+  --ink: #202b24; /* primary text (14.6:1 on --bg) */
+  --text-2: #424b43; /* secondary text (9:1) */
+  --muted: #626b60; /* supporting text (5.2:1 on --bg, 4.6:1 on --surface-sage) */
+  --text-placeholder: #858c82;
+
+  --border-subtle: #e4e7dc; /* container edges on --bg */
+  --border: #d3d8cb; /* dividers, default control borders */
+  --border-strong: #959e92; /* form fields, strong rules */
+  --line: rgba(32, 43, 36, 0.14); /* hairlines inside containers */
+  --line-soft: rgba(32, 43, 36, 0.08);
+
+  /* Brand aliases kept for existing selectors */
+  --pine: var(--brand-forest);
+  --pine-mid: var(--brand-forest);
+  --pine-civic: #2f5a45;
+  --bronze: #8a5a34;
+  --paper: var(--bg); /* legacy alias */
+  --glass: rgba(255, 255, 255, 0.86); /* only for controls floating over the 3D canvas */
+  --glass-strong: rgba(255, 255, 255, 0.95);
+
+  /* Interactive */
+  --action: var(--brand-forest); /* primary buttons, active nav, selected states (13:1 with ivory) */
+  --action-hover: #172a22;
+  --action-press: #11201a;
+  --on-action: var(--brand-ivory);
+  --hover-tint: rgba(30, 53, 43, 0.07); /* hover wash on light surfaces */
+  --accent-ink: #9a5530; /* terracotta for text & icons (5.7:1 on white) */
+  --bronze-ink: var(--accent-ink); /* legacy name used across modules */
+  --focus-ring: #bd7148;
+  --danger-ink: #8f2d1b;
+  --success-ink: #2f5a45;
+
+  /* ------------------------------------------------------- SHAPE & DEPTH */
+  --radius-frame: 18px; /* hero canvas, large media */
+  --radius-card: 12px; /* cards, panels, dialogs */
+  --radius-control: 10px; /* buttons, tabs track, menus */
+  --radius-field: 8px; /* inputs, small tiles */
+  --radius-pill: 999px; /* status dots and progress bars only */
+
+  --shadow-xs: 0 1px 2px rgba(23, 42, 34, 0.06), 0 2px 8px rgba(23, 42, 34, 0.04);
+  --shadow-sm: 0 1px 2px rgba(23, 42, 34, 0.06), 0 6px 18px rgba(23, 42, 34, 0.07);
+  --shadow-md: 0 2px 6px rgba(23, 42, 34, 0.07), 0 18px 40px rgba(23, 42, 34, 0.1);
+  --shadow-lg: 0 24px 64px rgba(16, 28, 22, 0.22);
+  --shadow-soft: var(--shadow-sm); /* legacy alias */
+  --shadow-float: var(--shadow-md); /* legacy alias */
+
+  /* ------------------------------------------------------------- LAYOUT */
+  /* Fluid spacing. Values follow the CSS viewport, so browser zoom (which changes that
+     viewport) gets proportional spacing rather than fixed pixels designed for one screen. */
+  --page-gutter: clamp(16px, 4.2vw, 72px); /* page horizontal padding */
+  --rail-gutter: var(--page-gutter); /* legacy name */
+  --container-max: clamp(1180px, 76vw, 1440px); /* reading content */
+  --folio-max: 1880px; /* 3D showcase frame */
+  --frame-pad-x: clamp(10px, 1.2vw, 24px); /* viewport edge → 3D frame */
+  --frame-pad-y: clamp(8px, 1vw, 16px);
+  --stage-pad: clamp(14px, 1.5vw, 28px); /* 3D frame edge → floating UI */
+  --section-gap: clamp(40px, 4.6vw, 72px);
+  --card-pad: clamp(16px, 1.6vw, 26px);
+  --grid-gap: clamp(14px, 1.4vw, 22px);
+
+  /* Motion: short, purposeful, one easing family */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+
+  --tap-min: 44px;
+
+  /* Topographic contour ornament (public/patterns). Used per section with its own crop and mask
+     — page headers, footer, dark bands — never over the 3D map. */
+  --topo-earth: url("/patterns/topo-earth.svg");
+  --topo-ivory: url("/patterns/topo-ivory.svg");
   color-scheme: light;
 }
 
@@ -54,28 +138,27 @@ html {
 }
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse 90% 55% at 85% 0%, rgba(232, 223, 205, 0.55), transparent 62%),
-    radial-gradient(ellipse 75% 55% at 10% 100%, rgba(220, 228, 214, 0.42), transparent 60%),
-    var(--paper);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--ink);
-  font: 400 16px/1.5 var(--font-sans);
+  font: 450 16px/1.55 var(--font-sans);
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
-/* Subtle organic cotton-paper grain overlay — removes flat synthetic sheen */
+
+/* Organic ambient light: a sage glow from the upper right and warm sand from the lower left.
+   Fixed behind everything, very low intensity, no blue or violet. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: -1;
   pointer-events: none;
-  opacity: 0.028;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  background:
+    radial-gradient(70vw 55vh at 92% -8%, rgba(135, 155, 128, 0.14), transparent 70%),
+    radial-gradient(60vw 50vh at -6% 104%, rgba(216, 198, 162, 0.18), transparent 70%);
 }
+
 
 /* ============================================================================
  * ARCHITECTURAL SCROLL CHOREOGRAPHY & TACTILE MOTION PRIMITIVES
@@ -92,15 +175,16 @@ body::before {
   transform-origin: left center;
   transform: scaleX(0);
   opacity: 0;
-  background: linear-gradient(90deg, #9d6f45 0%, #5c6f52 55%, #1d2721 100%);
+  background: var(--bronze-ink);
   transition: opacity 0.25s ease;
 }
 
+/* Reveals are deliberately small: content should settle into place, not perform.
+   Short distance, no blur, no scale, ~0.5s — enough to signal "new content" while reading. */
 html[data-motion="ready"] [data-animate] {
   transition:
-    opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    transform 0.86s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    filter 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+    opacity 0.5s var(--ease-out) var(--reveal-delay, 0ms),
+    transform 0.55s var(--ease-out) var(--reveal-delay, 0ms);
   will-change: transform, opacity;
 }
 html[data-motion="ready"] [data-animate][data-reveal="hidden"],
@@ -108,27 +192,24 @@ html[data-motion="ready"] [data-animate][data-reveal="enter"] {
   opacity: 0;
 }
 html[data-motion="ready"] [data-animate="rise"][data-reveal="hidden"],
-html[data-motion="ready"] [data-animate="rise"][data-reveal="enter"] {
-  transform: translate3d(0, 26px, 0);
-}
+html[data-motion="ready"] [data-animate="rise"][data-reveal="enter"],
 html[data-motion="ready"] [data-animate="mask"][data-reveal="hidden"],
 html[data-motion="ready"] [data-animate="mask"][data-reveal="enter"] {
-  transform: translate3d(0, 20px, 0);
-  filter: blur(5px);
+  transform: translate3d(0, 14px, 0);
 }
 html[data-motion="ready"] [data-animate="card"][data-reveal="hidden"],
 html[data-motion="ready"] [data-animate="card"][data-reveal="enter"] {
-  transform: translate3d(0, 30px, 0) scale(0.982);
+  transform: translate3d(0, 16px, 0);
 }
 html[data-motion="ready"] [data-animate="row"][data-reveal="hidden"],
 html[data-motion="ready"] [data-animate="row"][data-reveal="enter"] {
-  transform: translate3d(-16px, 0, 0);
+  transform: translate3d(0, 8px, 0);
 }
 html[data-motion="ready"] [data-animate="line"] {
   transform-origin: left center;
   transition:
-    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    opacity 0.55s ease var(--reveal-delay, 0ms);
+    transform 0.6s var(--ease-out) var(--reveal-delay, 0ms),
+    opacity 0.4s ease var(--reveal-delay, 0ms);
 }
 html[data-motion="ready"] [data-animate="line"][data-reveal="hidden"],
 html[data-motion="ready"] [data-animate="line"][data-reveal="enter"] {
@@ -188,24 +269,36 @@ summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #9e6b3f;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 #konten:focus {
   outline: none;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .app-workspace {
-  padding-inline: var(--rail-gutter);
+  --ws-pad: var(--page-gutter);
+  padding-inline: var(--ws-pad);
 }
 
 .app-workspace:has(.home-canvas-root) {
   padding-inline: 0;
 }
 
-.app-workspace:has(.home-canvas-root) .home-below.shell,
+.app-workspace:has(.home-canvas-root) .home-canvas-root .shell,
 .app-workspace:has(.home-canvas-root) .global-footer .shell {
-  width: min(calc(100% - var(--rail-gutter) * 2), var(--container-max));
+  width: min(calc(100% - var(--page-gutter) * 2), var(--container-max));
   margin-inline: auto;
 }
 
@@ -221,36 +314,76 @@ textarea:focus-visible {
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: 14px var(--rail-gutter) 8px;
-  background: linear-gradient(to bottom, rgba(244, 239, 230, 0.94) 0%, rgba(244, 239, 230, 0.74) 72%, transparent 100%);
-  backdrop-filter: blur(8px);
+  padding: 10px var(--page-gutter);
+  background: rgba(247, 247, 242, 0.88);
+  backdrop-filter: saturate(140%) blur(10px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--dur-base) ease, background var(--dur-base) ease;
 }
+.global-header:not([data-overlay="true"])[data-scrolled="true"] {
+  border-bottom-color: var(--border-subtle);
+}
+/* Overlay header sits inside the 3D frame: same outer padding and max width as
+   .home-hero-frame, inner padding equal to the frame's --stage-pad, so the brand, the nav
+   and the map controls all share one edge at every viewport size. */
 .global-header[data-overlay="true"] {
   position: fixed;
-  top: 24px;
+  top: calc(var(--frame-pad-y) + 8px);
   left: 0;
   right: 0;
-  padding: 0 20px;
+  padding: 0 var(--frame-pad-x);
   background: transparent;
   backdrop-filter: none;
   pointer-events: none;
 }
 .global-header[data-overlay="true"] .nav-inner {
-  width: min(100%, var(--folio-max));
+  width: min(100%, calc(var(--folio-max) - var(--frame-pad-x) * 2));
   max-width: none;
+  min-height: 52px;
   margin-inline: auto;
-  padding: 4px 28px;
+  padding: 0 var(--stage-pad);
 }
 .global-header[data-overlay="true"] .nav-inner > * {
   pointer-events: auto;
 }
 .global-header[data-overlay="true"][data-scrolled="true"] .brand {
   padding: 6px 14px 6px 8px;
-  border-radius: 999px;
-  background: rgba(253, 250, 244, 0.88);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 10px 26px rgba(34, 29, 22, 0.085);
+  border-radius: 10px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+/* Once the 3D canvas scrolls away, the floating pills sit on top of body copy.
+   A paper-coloured band behind them keeps headings and buttons from colliding with the nav. */
+.global-header[data-overlay="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -24px 0 auto;
+  height: 112px;
+  background: linear-gradient(to bottom, rgba(247, 247, 242, 0.97) 0%, rgba(247, 247, 242, 0.88) 62%, rgba(247, 247, 242, 0) 100%);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  pointer-events: none;
+  z-index: -1;
+}
+.global-header[data-overlay="true"][data-scrolled="true"]::before {
+  opacity: 1;
+}
+
+/* On regular pages the header already has its own blurred paper band, so the pills
+   inside it don't need a second layer of glass — solid surfaces read crisper and cost less. */
+.global-header:not([data-overlay="true"]) .desktop-nav,
+.global-header:not([data-overlay="true"]) .search-trigger,
+.global-header:not([data-overlay="true"]) .account-link,
+.global-header:not([data-overlay="true"]) .admin-portal-link,
+.global-header:not([data-overlay="true"]) .admin-identity-pill,
+.global-header:not([data-overlay="true"]) .header-logout-btn,
+.global-header:not([data-overlay="true"]) .mobile-menu-button {
+  backdrop-filter: none;
+  background-color: var(--surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-xs);
 }
 .nav-inner {
   min-height: 62px;
@@ -284,54 +417,53 @@ textarea:focus-visible {
   transition: background 0.2s ease, padding 0.2s ease, box-shadow 0.2s ease;
 }
 .brand-wordmark {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #1c241f;
+  color: var(--ink);
 }
 .brand-wordmark > span {
   font-weight: 500;
-  color: #5b574e;
+  color: var(--muted);
 }
 .brand svg {
   flex: none;
-  box-shadow: 0 6px 16px rgba(26, 35, 30, 0.16);
-  border-radius: 12px;
+  box-shadow: var(--shadow-xs);
+  border-radius: var(--radius-field);
 }
 
 .desktop-nav {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 5px;
-  border-radius: 999px;
-  background: rgba(253, 250, 244, 0.8);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  box-shadow: 0 10px 28px rgba(34, 29, 22, 0.065), 0 1px 3px rgba(34, 29, 22, 0.04);
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
 }
 .desktop-nav a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #4f4c45;
+  color: var(--text-2);
+  font: var(--type-nav);
   font-size: 13px;
-  font-weight: 560;
-  padding: 9px 17px;
-  border-radius: 999px;
+  padding: 10px 16px;
+  border-radius: 8px;
   white-space: nowrap;
-  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .desktop-nav a:hover {
-  background: rgba(235, 228, 215, 0.72);
-  color: #1c241f;
+  background: var(--hover-tint);
+  color: var(--ink);
 }
 .desktop-nav a[aria-current="page"] {
-  color: #fcfaf4;
-  background: #1d2721;
-  font-weight: 620;
-  box-shadow: 0 6px 16px rgba(24, 34, 28, 0.22);
+  color: var(--on-action);
+  background: var(--action);
+  font-weight: 650;
 }
 
 .nav-actions {
@@ -348,15 +480,15 @@ textarea:focus-visible {
   color: var(--ink);
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  border-radius: var(--radius-control);
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 .search-trigger,
 .mobile-menu-button {
-  background: rgba(253, 250, 244, 0.84);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  box-shadow: 0 6px 18px rgba(34, 29, 22, 0.06);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
 }
 .dialog-heading button,
 .search-field button {
@@ -365,13 +497,12 @@ textarea:focus-visible {
 }
 .search-trigger:hover,
 .mobile-menu-button:hover {
-  background: #fffdf8;
-  transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(34, 29, 22, 0.1);
+  background: var(--surface-raised);
+  border-color: var(--border);
 }
 .dialog-heading button:hover,
 .search-field button:hover {
-  background: #ede6d9;
+  background: var(--surface-2);
 }
 
 .admin-portal-link,
@@ -381,27 +512,27 @@ textarea:focus-visible {
   align-items: center;
   gap: 8px;
   height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  font-size: 12.5px;
+  padding: 0 13px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
   font-weight: 600;
-  color: #1f2923;
-  background: rgba(253, 250, 244, 0.84);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  box-shadow: 0 6px 18px rgba(34, 29, 22, 0.055);
+  color: var(--ink);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
   max-width: 225px;
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 .admin-identity-pill {
-  background: rgba(242, 245, 237, 0.9);
-  border-color: rgba(154, 174, 152, 0.45);
+  background: var(--surface-sage);
+  border-color: rgba(70, 96, 72, 0.18);
 }
 .admin-portal-link:hover,
 .admin-identity-pill:hover,
 .account-link:hover {
-  background: #fffdf8;
-  transform: translateY(-1px);
+  background: var(--surface-raised);
+  border-color: var(--border);
 }
 .identity-dot {
   width: 8px;
@@ -425,55 +556,42 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 42px;
-  padding: 4px 5px 4px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #1d2721;
-  color: #fcfaf4;
-  font-size: 12.5px;
-  font-weight: 620;
-  box-shadow: 0 10px 24px rgba(24, 34, 28, 0.2);
-  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  height: 40px;
+  padding: 0 14px 0 16px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  background: var(--action);
+  color: var(--on-action);
+  font: var(--type-button);
+  font-size: 13px;
+  box-shadow: var(--shadow-xs), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .header-logout-btn {
-  background: rgba(253, 250, 244, 0.88);
-  color: #2c2a26;
-  border: 1px solid rgba(128, 118, 100, 0.24);
-  box-shadow: 0 6px 16px rgba(34, 29, 22, 0.055);
+  background: var(--glass);
+  color: var(--ink);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+  padding: 0 12px 0 14px;
+  gap: 8px;
 }
 .header-cta-pill:hover {
-  background: #131c17;
-  transform: translateY(-1px);
-  box-shadow: 0 14px 28px rgba(24, 34, 28, 0.26);
+  background: var(--action-hover);
 }
 .header-logout-btn:hover {
   background: #fdf2ee;
   border-color: rgba(173, 89, 64, 0.35);
-  color: #8f2d1b;
-  transform: translateY(-1px);
+  color: var(--danger-ink);
 }
+/* Trailing icon inside header buttons: plain glyph, nudges on hover */
 .btn-orb {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #fcfaf4;
-  color: #1d2721;
   flex: none;
-  transition: transform 0.18s ease;
-}
-.header-logout-btn .btn-orb {
-  background: #ede6d8;
-  color: #3d3932;
-}
-.header-logout-btn:hover .btn-orb {
-  background: #f5d8cf;
-  color: #8f2d1b;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .header-cta-pill:hover .btn-orb {
-  transform: translateX(1.5px);
+  transform: translateX(2px);
 }
 
 /* ============================================================================
@@ -487,19 +605,41 @@ textarea:focus-visible {
   z-index: 25;
   width: 54px;
   padding: 8px 6px 10px;
-  border-radius: 999px;
-  background: rgba(252, 249, 242, 0.84);
-  backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 18px 42px rgba(30, 25, 18, 0.1), 0 1px 0 rgba(255, 255, 255, 0.92) inset;
+  border-radius: 14px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 7px;
   transition: left 0.22s ease;
 }
+/* Rail sits one --stage-pad inside the 3D frame's left edge (frame edge = same formula as
+   .home-hero-frame: centred, capped at --folio-max, --frame-pad-x from the viewport). */
 .sidebar-rail[data-home-canvas="true"] {
-  left: max(38px, calc((100vw - var(--folio-max)) / 2 + 38px));
+  left: calc(max(0px, (100% - var(--folio-max)) / 2) + var(--frame-pad-x) + var(--stage-pad));
+}
+/* The rail only controls the 3D canvas. Below the canvas it would float over cards
+   (it overlapped their left edge at laptop widths), so it steps aside until the user scrolls back. */
+.sidebar-rail {
+  transition:
+    left 0.22s ease,
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    visibility 0s linear 0s;
+}
+.sidebar-rail[data-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-10px, -50%);
+  pointer-events: none;
+  transition:
+    left 0.22s ease,
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) ease,
+    visibility 0s linear var(--dur-fast);
 }
 .rail-group {
   display: flex;
@@ -514,37 +654,34 @@ textarea:focus-visible {
   width: 39px;
   height: 39px;
   border: 0;
-  border-radius: 50%;
-  color: #545047;
+  border-radius: 10px;
+  color: var(--text-2);
   background: transparent;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .rail-item:hover {
-  background: rgba(232, 224, 210, 0.82);
-  color: #1c241f;
-  transform: translateY(-1px);
+  background: var(--hover-tint);
+  color: var(--ink);
 }
 .rail-item[data-active="true"] {
-  background: #1d2721;
-  color: #fcfaf4;
-  box-shadow: 0 8px 18px rgba(24, 34, 28, 0.24);
+  background: var(--action);
+  color: var(--on-action);
 }
 .rail-tooltip {
   position: absolute;
   left: calc(100% + 12px);
   top: 50%;
   transform: translate(-5px, -50%);
-  padding: 6px 11px;
-  border-radius: 999px;
-  background: #1d2721;
-  color: #fcfaf4;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--action);
+  color: var(--on-action);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.01em;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  box-shadow: 0 10px 24px rgba(18, 24, 20, 0.22);
+  box-shadow: var(--shadow-sm);
   transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 40;
 }
@@ -574,19 +711,19 @@ textarea:focus-visible {
   gap: 10px;
   padding: 12px 14px;
   margin-bottom: 8px;
-  border-radius: 16px;
-  background: #f1ebe0;
-  border: 1px solid rgba(128, 118, 100, 0.2);
+  border-radius: var(--radius-control);
+  background: var(--surface-sage);
+  border: 1px solid rgba(70, 96, 72, 0.14);
 }
 .mobile-identity-card strong {
   display: block;
   font-size: 13.5px;
-  color: #1c241f;
+  color: var(--ink);
 }
 .mobile-identity-card small {
   display: block;
   font-size: 12px;
-  color: #5d5950;
+  color: var(--muted);
 }
 .mobile-identity-role {
   display: inline-block;
@@ -601,7 +738,7 @@ textarea:focus-visible {
   align-items: center;
   gap: 5px;
   padding: 7px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-field);
   border: 1px solid rgba(173, 89, 64, 0.32);
   background: #fff9f7;
   color: #8f2d1b;
@@ -612,54 +749,114 @@ textarea:focus-visible {
 /* ============================================================================
  * GLOBAL FOOTER & SEARCH DIALOG
  * ========================================================================== */
+/* Deep forest footer: the page ends on a strong brand band. It bleeds to the viewport edges
+   by cancelling the workspace gutter (--ws-pad) and adding it back as padding. */
 .global-footer {
-  border-top: 1px solid var(--line-soft);
-  padding: 34px 0 46px;
-  margin-top: 28px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 56px calc(var(--ws-pad) * -1) 0;
+  padding: 52px var(--ws-pad) 0;
+  background: var(--brand-forest-deep);
+  color: var(--on-dark-2);
+}
+.global-footer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 40%;
+  pointer-events: none;
+  background: var(--topo-ivory) no-repeat 60% 40% / 980px auto;
+  opacity: 0.16;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 50%);
+  mask-image: linear-gradient(to right, transparent, #000 50%);
+}
+.app-workspace:has(.home-canvas-root) .global-footer {
+  margin-inline: 0;
+  padding-inline: 0;
 }
 .footer-inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 40px;
+  padding-bottom: 40px;
 }
-.footer-inner .brand-wordmark {
+.footer-brand p {
+  margin-top: 16px;
+  max-width: 340px;
   font-size: 14px;
+  line-height: 1.65;
+  color: var(--on-dark-2); /* ≈8:1 on the footer */
 }
-.footer-inner .brand svg {
-  width: 30px;
-  height: 30px;
+.global-footer .brand,
+.global-footer .brand-wordmark {
+  color: var(--brand-ivory);
+}
+.global-footer .brand-wordmark > span {
+  color: var(--brand-sage-soft);
+}
+.global-footer .brand svg {
+  width: 34px;
+  height: 34px;
+  box-shadow: 0 0 0 1px rgba(248, 246, 239, 0.14);
+}
+.footer-heading {
+  margin-bottom: 14px;
+  font: var(--type-overline);
+  letter-spacing: var(--track-overline);
+  text-transform: uppercase;
+  color: var(--brand-sage-soft); /* 7.4:1 */
 }
 .footer-links {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  font-size: 13px;
-  font-weight: 600;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 .footer-links a {
-  padding: 5px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--brand-ivory);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: color var(--dur-fast) ease, text-decoration-color var(--dur-fast) ease;
 }
 .footer-links a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--brand-sage-soft);
+  text-decoration-color: currentColor;
 }
-.footer-inner p {
-  margin-right: auto;
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--muted);
+.footer-note p:not(.footer-heading) {
+  max-width: 300px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--on-dark-2);
+}
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0 22px;
+  border-top: 1px solid var(--dark-line);
+  font-size: 13px;
+  color: rgba(247, 247, 242, 0.62); /* 6.4:1 */
+}
+.global-footer a:focus-visible {
+  outline-color: var(--brand-sage-soft);
 }
 .skip-link {
   position: fixed;
   left: 12px;
   top: -80px;
   z-index: 100;
-  background: #fcfaf4;
+  background: var(--surface);
   color: var(--ink);
   padding: 12px 18px;
-  border-radius: 999px;
-  box-shadow: var(--shadow-soft);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-md);
 }
 .skip-link:focus {
   top: 8px;
@@ -669,20 +866,37 @@ textarea:focus-visible {
   margin: auto;
   width: min(510px, calc(100% - 28px));
   max-height: 85dvh;
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  border-radius: 26px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
   padding: 0;
   color: var(--ink);
-  background: rgba(252, 249, 243, 0.96);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 28px 80px rgba(22, 20, 16, 0.24);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
 }
 .search-dialog::backdrop {
-  background: rgba(22, 25, 22, 0.45);
-  backdrop-filter: blur(6px);
+  background: rgba(22, 25, 22, 0.42);
+  backdrop-filter: blur(3px);
+}
+/* Native <dialog> keeps focus trapping and Esc; this only adds a short settle-in on open. */
+.search-dialog[open] {
+  animation: searchDialogIn var(--dur-base) var(--ease-out);
+}
+.search-dialog[open]::backdrop {
+  animation: searchBackdropIn var(--dur-base) ease-out;
+}
+@keyframes searchDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+@keyframes searchBackdropIn {
+  from {
+    opacity: 0;
+  }
 }
 .search-content {
-  padding: 26px;
+  padding: 22px 22px 18px;
 }
 .dialog-heading {
   display: flex;
@@ -691,17 +905,26 @@ textarea:focus-visible {
   margin-bottom: 16px;
 }
 .dialog-heading h2 {
-  font: 38px/1.05 var(--font-display);
+  font: var(--type-h2);
+  letter-spacing: var(--track-heading);
   color: var(--ink);
 }
 .search-field {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid rgba(128, 118, 100, 0.34);
-  border-radius: 999px;
-  background: #ffffff;
-  padding: 4px 6px 4px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  padding: 4px 4px 4px 14px;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.search-field:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px rgba(176, 102, 58, 0.18);
+}
+.search-field input:focus-visible {
+  outline: none; /* the whole field shows focus instead */
 }
 .search-field input {
   width: 100%;
@@ -732,13 +955,15 @@ textarea:focus-visible {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 11px 6px;
-  border-radius: 10px;
-  transition: background 0.14s ease, color 0.14s ease;
+  padding: 11px 10px;
+  margin-inline: -10px;
+  border-radius: var(--radius-field);
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
-.search-dialog li a:hover {
-  background: rgba(235, 228, 215, 0.55);
-  color: var(--bronze);
+.search-dialog li a:hover,
+.search-dialog li a:focus-visible {
+  background: var(--surface-2);
+  color: var(--bronze-ink);
 }
 .search-dialog li strong,
 .search-dialog li small {
@@ -760,7 +985,7 @@ textarea:focus-visible {
     display: none;
   }
   .global-header {
-    padding: 12px 28px 8px;
+    padding: 10px var(--page-gutter);
   }
   .global-header[data-overlay="true"] {
     top: 20px;
@@ -791,14 +1016,6 @@ textarea:focus-visible {
   }
   .header-logout-btn > span:first-child {
     display: none;
-  }
-  .app-workspace {
-    padding-inline: 28px;
-  }
-  .app-workspace:has(.home-canvas-root) .home-below.shell,
-  .app-workspace:has(.home-canvas-root) .global-footer .shell {
-    width: calc(100% - 56px);
-    margin-inline: auto;
   }
   .shell {
     width: 100%;
@@ -845,14 +1062,7 @@ textarea:focus-visible {
   }
   .global-header,
   .global-header[data-overlay="true"] {
-    padding: 10px 24px 6px;
-  }
-  .app-workspace {
-    padding-inline: 24px;
-  }
-  .app-workspace:has(.home-canvas-root) .home-below.shell,
-  .app-workspace:has(.home-canvas-root) .global-footer .shell {
-    width: calc(100% - 48px);
+    padding: 8px var(--page-gutter) 6px;
   }
   .nav-inner {
     min-height: 54px;
@@ -871,52 +1081,78 @@ textarea:focus-visible {
     gap: 3px;
     position: absolute;
     inset: calc(100% + 4px) 16px auto;
-    padding: 12px;
-    border-radius: 22px;
-    background: rgba(252, 249, 242, 0.96);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.88);
-    box-shadow: 0 18px 44px rgba(26, 22, 16, 0.15);
+    padding: 10px;
+    border-radius: var(--radius-card);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-md);
   }
   .mobile-nav a {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 12px;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 560;
-    color: #2f2c27;
+    padding: 12px;
+    border-radius: var(--radius-field);
+    font: var(--type-nav);
+    font-size: 14.5px;
+    color: var(--text-2);
+    transition: background var(--dur-fast) ease;
   }
+  .mobile-nav a:hover { background: var(--surface-2); color: var(--ink); }
+  .mobile-nav a svg:first-child { color: var(--muted); }
   .mobile-nav a[aria-current="page"] {
-    background: #1d2721;
-    color: #fcfaf4;
-    font-weight: 620;
+    background: var(--surface-sage);
+    color: var(--ink);
+    font-weight: 700;
   }
+  .mobile-nav a[aria-current="page"] svg:first-child { color: var(--pine-civic); }
   .mobile-nav a svg:last-child {
     margin-left: auto;
   }
   .footer-inner {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 24px;
   }
-  .footer-inner p {
-    text-align: left;
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+  .global-footer {
+    margin-top: 40px;
+    padding-top: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer-inner {
+    grid-template-columns: 1fr;
+  }
+  .footer-links a {
+    min-height: var(--tap-min);
   }
 }
 
 @media (max-width: 640px) {
   .global-header,
   .global-header[data-overlay="true"] {
-    padding: 8px 16px 6px;
+    padding: 8px var(--page-gutter) 6px;
   }
-  .app-workspace {
-    padding-inline: 16px;
+}
+
+/* Touch devices: every icon-only control gets a full 44px target */
+@media (pointer: coarse) {
+  .search-trigger,
+  .mobile-menu-button,
+  .dialog-heading button,
+  .search-field button {
+    width: var(--tap-min);
+    height: var(--tap-min);
   }
-  .app-workspace:has(.home-canvas-root) .home-below.shell,
-  .app-workspace:has(.home-canvas-root) .global-footer .shell {
-    width: calc(100% - 32px);
+  .mobile-nav a {
+    min-height: var(--tap-min);
+  }
+  .mobile-logout-btn {
+    min-height: 40px;
+    padding-inline: 14px;
   }
 }
 

@@ -1,10 +1,11 @@
 import type { InstitutionId } from "../../data/catalog.ts";
 import { database } from "./database.ts";
 import { isDemoMode } from "./demo-mode.ts";
-import type { InstitutionAdmin, SuperAdmin } from "./records.ts";
+import type { InstitutionAdmin } from "./records.ts";
 import { plain } from "./rows.ts";
 
-export type DemoRole = "warga" | "petugas" | "admin" | "super";
+// Super Admin sengaja tidak punya jalur demo tanpa kata sandi.
+export type DemoRole = "warga" | "petugas" | "admin";
 
 export function findDemoCitizen(role: "warga" | "petugas") {
   if (!isDemoMode()) return undefined;
@@ -21,12 +22,5 @@ export function findDemoAdmin(institutionId: InstitutionId) {
         "SELECT id, institutionId, username, name, title FROM institution_admins WHERE institutionId = ? AND active = 1 LIMIT 1",
       )
       .get(institutionId),
-  );
-}
-
-export function findDemoSuperAdmin() {
-  if (!isDemoMode()) return undefined;
-  return plain<SuperAdmin>(
-    database().prepare("SELECT id, username, name, title FROM super_admins WHERE active = 1 LIMIT 1").get(),
   );
 }

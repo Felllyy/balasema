@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSyncExternalStore, type FormEvent } from "react";
+import { useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -91,17 +91,6 @@ export default function Directory({ initialSearch }: { initialSearch: string }) 
     update(blank);
   }
 
-  function cardLayoutVariant(index: number): "lead" | "duo" | "single" | "standard" {
-    if (isEditorialSpread) {
-      if (index === 0) return "lead";
-      if (index >= 5) return "duo";
-      return "standard";
-    }
-    if (results.length === 1) return "single";
-    if (results.length === 2 || results.length === 4) return "duo";
-    return "standard";
-  }
-
   return (
     <>
       <form
@@ -188,104 +177,107 @@ export default function Directory({ initialSearch }: { initialSearch: string }) 
       </div>
 
       {results.length ? (
-        <ul className={styles.cards} data-editorial={isEditorialSpread ? "true" : "false"}>
+        <ol className={styles.serviceList} aria-label="Daftar layanan">
           {results.map((service, index) => {
             const ServiceIcon = serviceIcons[service.buildingId];
             const site = locations[service.buildingId];
-            const variant = cardLayoutVariant(index);
+            const isFeature = (isEditorialSpread && index === 0) || results.length === 1;
             return (
               <li
                 key={service.id}
-                className={styles.serviceCard}
+                className={styles.serviceRow}
                 data-service={service.id}
-                data-variant={variant}
-                data-animate="card"
-                data-delay={String(Math.min((index % 3) * 75, 225))}
+                data-variant={isFeature ? "feature" : "row"}
+                data-animate="row"
+                data-delay={String(Math.min(index * 50, 250))}
               >
-                <div className={styles.cardArt}>
-                  <span className={styles.cardIndexBadge} style={{ backgroundColor: site.ink }}>
-                    {site.number}
-                  </span>
-                  <span className={styles.cardBuildingPill}>{service.buildingName}</span>
+                <span className={styles.rowNumber} style={{ "--site-ink": site.ink } as CSSProperties}>
+                  <span className={styles.srOnly}>Gedung </span>
+                  {site.number}
+                </span>
+                <div className={styles.rowArt}>
                   <Image
                     src={`/world/${service.buildingId}.webp`}
                     alt=""
                     width={420}
                     height={300}
-                    data-parallax={variant === "lead" || variant === "single" ? "14" : "10"}
-                    sizes="(max-width: 650px) 85vw, (max-width: 1000px) 43vw, 420px"
+                    sizes={isFeature ? "(max-width: 740px) 90vw, 420px" : "140px"}
                   />
                 </div>
-                <div className={styles.cardMain}>
-                  <div className={styles.cardBody}>
-                    <div className={styles.cardMetaRow}>
-                      <div className={styles.cardTop}>
-                        <span className={styles.iconTile}>
-                          <ServiceIcon size={15} strokeWidth={1.8} aria-hidden="true" />
-                        </span>
-                        <span className={styles.category}>{service.category}</span>
-                      </div>
-                      <span className={styles.cardEstimate}>
-                        <Clock size={12} aria-hidden="true" />
-                        {service.processingEstimate}
-                      </span>
-                    </div>
-                    <h2>
-                      <Link href={service.actions.guide}>{service.title}</Link>
-                    </h2>
-                    <p>{service.summary}</p>
-                    {(variant === "lead" || variant === "single") && (
-                      <ul className={styles.cardHighlights}>
-                        {service.requirements.slice(0, 2).map((req) => (
-                          <li key={req}>
-                            <Check size={13} strokeWidth={2.2} aria-hidden="true" />
-                            <span>{req}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <small>{service.audience}</small>
+                <div className={styles.rowMain}>
+                  <p className={styles.rowKicker}>
+                    <ServiceIcon size={14} strokeWidth={1.9} aria-hidden="true" />
+                    <span className={styles.category}>{service.category}</span>
+                    <span className={styles.rowBuilding}>{service.buildingName}</span>
+                  </p>
+                  <h2>
+                    <Link href={service.actions.guide}>{service.title}</Link>
+                  </h2>
+                  <p className={styles.rowSummary}>{service.summary}</p>
+                  {isFeature && (
+                    <ul className={styles.cardHighlights}>
+                      {service.requirements.slice(0, 2).map((req) => (
+                        <li key={req}>
+                          <Check size={13} strokeWidth={2.2} aria-hidden="true" />
+                          <span>{req}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <dl className={styles.rowFacts}>
+                  <div>
+                    <dt>Instansi</dt>
+                    <dd>{agencies[service.agencyId]}</dd>
                   </div>
-                  <div className={styles.cardActions}>
-                    <Link
-                      className={styles.guideLink}
-                      href={service.actions.guide}
-                      aria-label={`Buka panduan ${service.title}`}
-                    >
-                      Buka layanan
-                      <ArrowRight size={15} aria-hidden="true" />
+                  <div>
+                    <dt>Estimasi</dt>
+                    <dd>
+                      <Clock size={12} aria-hidden="true" />
+                      {service.processingEstimate}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Untuk</dt>
+                    <dd>{service.audience}</dd>
+                  </div>
+                </dl>
+                <div className={styles.rowActions}>
+                  <Link
+                    className={styles.guideLink}
+                    href={service.actions.guide}
+                    aria-label={`Buka panduan ${service.title}`}
+                  >
+                    Buka layanan
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                  <div className={styles.rowLinks}>
+                    <Link href={service.actions.apply} aria-label={`Ajukan ${service.title}`}>
+                      <FilePlus2 size={14} aria-hidden="true" />
+                      Ajukan
                     </Link>
-                    <div className={styles.cardMinorLinks}>
-                      <Link
-                        href={service.actions.apply}
-                        aria-label={`Ajukan ${service.title}`}
-                        title="Ajukan layanan di CIVITOWN"
-                      >
-                        <FilePlus2 size={16} aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href={service.actions.village}
-                        aria-label={`Lihat ${service.buildingName} di desa`}
-                        title={`Lihat ${service.buildingName} di desa`}
-                      >
-                        <MapPin size={16} aria-hidden="true" />
-                      </Link>
-                      <a
-                        href={service.portal.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Buka ${service.portal.label} di tab baru`}
-                        title={service.portal.label}
-                      >
-                        <ArrowUpRight size={16} aria-hidden="true" />
-                      </a>
-                    </div>
+                    <Link
+                      href={service.actions.village}
+                      aria-label={`Lihat ${service.buildingName} di desa`}
+                    >
+                      <MapPin size={14} aria-hidden="true" />
+                      Di peta
+                    </Link>
+                    <a
+                      href={service.portal.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Buka ${service.portal.label} di tab baru`}
+                    >
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                      Portal
+                    </a>
                   </div>
                 </div>
               </li>
             );
           })}
-        </ul>
+        </ol>
       ) : (
         <div className={styles.empty} data-animate="rise">
           <SearchX size={30} strokeWidth={1.6} aria-hidden="true" />

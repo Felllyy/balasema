@@ -1,5 +1,7 @@
 import Explorer from "@/components/home/Explorer";
+import { ClosingCta, HowItWorks } from "@/components/home/HomeSections";
 import PurposeSection from "@/components/home/PurposeSection";
+import VillageStory from "@/components/home/VillageStory";
 import { locations } from "@/components/world/locations";
 import { loadHome } from "@/controllers/Home";
 import { institutions } from "@/lib/platform/institutions";
@@ -38,7 +40,10 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
     umkmService,
     panganService,
     directoryIndexServices,
+    storyStops,
   } = model;
+  // Guests and citizens get the full story; staff and Super Admin keep their working home.
+  const isPublic = !auth || auth.role === "warga";
   return (
     <main className="home-canvas-root">
       {/* FULL-VIEWPORT ARCHITECTURAL 3D CANVAS */}
@@ -52,8 +57,10 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
         />
       </div>
 
+      {isPublic && <VillageStory stops={storyStops} />}
+
       {/* ASYMMETRICAL EDITORIAL CONTENT BELOW THE FOLD */}
-      <div className="home-below shell">
+      <div className="home-below shell" data-public={isPublic}>
         {auth && adminInst ? (
           <>
             <section className="featured-section" aria-labelledby="featured-title">
@@ -141,10 +148,8 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
           </>
         ) : (
           <>
-            {!auth && <PurposeSection />}
-
             {/* ASYMMETRICAL EDITORIAL SHOWCASE: 1 Featured Lead + 2 Stacked Duo */}
-            <section className="featured-section" aria-labelledby="featured-title">
+            <section className="featured-section" id="layanan-desa" aria-labelledby="featured-title">
               <div className="section-intro" data-animate="mask">
                 <div>
                   <div className="section-tag">
@@ -309,7 +314,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
                 </Link>
                 <Sprout className="help-plant" size={62} aria-hidden="true" />
               </section>
-            ) : (
+            ) : isPublic ? null : (
               <section className="help-band" data-animate="rise">
                 <span className="help-symbol">
                   <HandHelping size={26} />
@@ -328,6 +333,14 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
           </>
         )}
       </div>
+
+      {isPublic && (
+        <>
+          <HowItWorks />
+          <PurposeSection />
+          <ClosingCta signedIn={Boolean(auth)} />
+        </>
+      )}
     </main>
   );
 }

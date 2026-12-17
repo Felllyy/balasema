@@ -24,8 +24,8 @@ export async function loadCentralLogin({
     redirect(homePathForAuth(auth));
   }
 
-  const initialTab: PortalTab =
-    query.peran === "admin" ? "admin" : query.peran === "super" ? "super" : "warga";
+  // "?peran=super" tidak lagi membuka apa pun di portal publik; jatuh kembali ke tab warga.
+  const initialTab: PortalTab = query.peran === "admin" ? "admin" : "warga";
   const initialMode = query.mode === "daftar" ? "daftar" : "masuk";
   const initialInstitution = query.instansi && isInstitutionId(query.instansi) ? query.instansi : "dpmptsp";
   const returnTo = safeReturnPath(query.kembali, "/");

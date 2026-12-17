@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, MapPin, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, MapPin, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import type { ExplorerState } from "./useExplorer";
@@ -14,7 +14,37 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
     interactionState,
     choose,
     enterExplore,
+    totalScopedPending,
+    darkCardHref,
+    darkCardTitle,
   } = state;
+
+  // Fakta singkat desa. Dulu berupa kartu statistik terpisah di dock; kini bagian dari blok judul
+  // supaya peta tidak tertutup tiga kartu sekaligus. Angka dan labelnya sama persis.
+  const facts = (
+    <dl className="hero-facts" aria-label="Statistik layanan CIVITOWN">
+      <div>
+        <dt>Instansi terpadu</dt>
+        <dd>05</dd>
+      </div>
+      <div>
+        <dt>Gedung &amp; layanan</dt>
+        <dd>07</dd>
+      </div>
+      <div>
+        <dt>
+          {isAdminScoped && ownInstitution
+            ? `Antrean ${ownInstitution.code}`
+            : isSuperAdmin
+              ? "Total antrean"
+              : auth?.role === "warga"
+                ? "Ajuan aktif Anda"
+                : "Akun untuk semua"}
+        </dt>
+        <dd>{auth && auth.role !== "petugas" ? String(totalScopedPending).padStart(2, "0") : "01"}</dd>
+      </div>
+    </dl>
+  );
   return (
     <div className="hero-copy" aria-hidden={interactionState !== "showcase" ? true : undefined}>
       {auth && isAdminScoped && ownInstitution ? (
@@ -49,6 +79,7 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
               </button>
             )}
           </div>
+          {facts}
         </>
       ) : isSuperAdmin ? (
         <>
@@ -76,6 +107,7 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
               <span>Dasbor Super Admin</span>
             </Link>
           </div>
+          {facts}
         </>
       ) : (
         <>
@@ -96,17 +128,12 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
               Jelajahi Desa
               <ArrowRight size={16} />
             </button>
-            <button
-              type="button"
-              className="hero-secondary-orb"
-              onClick={() => window.dispatchEvent(new CustomEvent("civitown:open-search"))}
-            >
-              <span className="orb-circle" aria-hidden="true">
-                <Search size={14} />
-              </span>
-              <span>Cari Layanan</span>
-            </button>
+            <Link className="hero-text-link" href={darkCardHref}>
+              {darkCardTitle}
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
+          {facts}
         </>
       )}
     </div>

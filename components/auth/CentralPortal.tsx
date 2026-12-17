@@ -21,14 +21,17 @@ import { locations } from "@/components/world/locations";
 import {
   centralAdminAuthAction,
   centralCitizenAuthAction,
-  centralSuperAdminAuthAction,
   demoLoginAction,
   type AuthActionState,
 } from "@/lib/auth/actions";
 import { institutionList, institutions } from "@/lib/platform/institutions";
 import styles from "./portal.module.css";
 
-export type PortalTab = "warga" | "admin" | "super";
+/**
+ * Peran yang dapat dipilih di portal publik. Super Admin sengaja tidak ada di sini: koordinator masuk
+ * lewat /system-access, dan otorisasinya tetap diperiksa di server (bukan karena halamannya tersembunyi).
+ */
+export type PortalTab = "warga" | "admin";
 
 const initialState: AuthActionState = {};
 
@@ -56,10 +59,6 @@ export default function CentralPortal({
   );
   const [adminState, adminAction, adminPending] = useActionState(
     centralAdminAuthAction,
-    initialState,
-  );
-  const [superState, superAction, superPending] = useActionState(
-    centralSuperAdminAuthAction,
     initialState,
   );
 
@@ -102,17 +101,6 @@ export default function CentralPortal({
               </>
             )}
 
-            {tab === "super" && (
-              <>
-                <h1>
-                  Kendali Lintas <em>5 Instansi.</em>
-                </h1>
-                <p className={styles.visualLead}>
-                  Pantau antrean semua instansi dan telusuri siapa melakukan apa pada setiap
-                  permohonan.
-                </p>
-              </>
-            )}
           </div>
 
           <div className={styles.dioramaCard}>
@@ -127,11 +115,7 @@ export default function CentralPortal({
               />
               <span className={styles.dioramaOverlayBadge}>
                 <i />
-                {tab === "admin"
-                  ? `Gedung ${activeInst.code}`
-                  : tab === "super"
-                    ? "7 gedung · 5 instansi"
-                    : "7 gedung · 5 instansi"}
+                {tab === "admin" ? `Gedung ${activeInst.code}` : "7 gedung · 5 instansi"}
               </span>
             </div>
 
@@ -198,16 +182,12 @@ export default function CentralPortal({
                 ? citizenMode === "daftar"
                   ? "Daftar Akun UMKM"
                   : "Masuk Masyarakat & UMKM"
-                : tab === "admin"
-                  ? "Masuk Admin Instansi"
-                  : "Masuk Super Admin"}
+                : "Masuk Admin Instansi"}
             </h2>
             <p>
               {tab === "warga"
                 ? "Gunakan akun ini untuk mengajukan izin dan memantau status usaha Anda."
-                : tab === "admin"
-                  ? "Pilih instansi tempat Anda bertugas, lalu masuk dengan akun petugas."
-                  : "Untuk koordinator yang memantau kelima instansi."}
+                : "Pilih instansi tempat Anda bertugas, lalu masuk dengan akun petugas."}
             </p>
           </div>
 
@@ -237,19 +217,6 @@ export default function CentralPortal({
             >
               <Landmark size={17} aria-hidden="true" />
               <span>Admin Instansi</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "super"}
-              className={styles.roleTab}
-              onClick={() => {
-                setTab("super");
-                setShowPassword(false);
-              }}
-            >
-              <ShieldCheck size={17} aria-hidden="true" />
-              <span>Super Admin</span>
             </button>
           </div>
 
@@ -430,67 +397,6 @@ export default function CentralPortal({
             </div>
           )}
 
-          {/* TAB 3: SUPER ADMIN */}
-          {tab === "super" && (
-            <div role="tabpanel" aria-label="Masuk sebagai Super Admin">
-              <form action={superAction} className={styles.form} noValidate>
-                {superState.message && (
-                  <div className={styles.alertError} role="alert">
-                    <AlertCircle size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} />
-                    <span>{superState.message}</span>
-                  </div>
-                )}
-
-                <div className={styles.field}>
-                  <label htmlFor="portal-super-username">Nama Pengguna Super Admin</label>
-                  <input
-                    id="portal-super-username"
-                    name="username"
-                    type="text"
-                    required
-                    autoComplete="username"
-                    defaultValue={superState.values?.username ?? ""}
-                    placeholder="Nama pengguna koordinator"
-                  />
-                </div>
-
-                <div className={styles.field}>
-                  <label htmlFor="portal-super-password">Kata Sandi Super Admin</label>
-                  <div className={styles.passwordWrap}>
-                    <input
-                      id="portal-super-password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      autoComplete="current-password"
-                      placeholder="Masukkan kata sandi Super Admin"
-                    />
-                    <button
-                      type="button"
-                      className={styles.eyeBtn}
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className={styles.securityNote}>
-                  <ShieldCheck size={14} aria-hidden="true" />
-                  <span>
-                    Setiap aktivitas Super Admin tercatat dalam riwayat audit.
-                  </span>
-                </div>
-
-                <button type="submit" className={styles.submitBtn} disabled={superPending}>
-                  {superPending ? "Memverifikasi..." : "Masuk sebagai Super Admin"}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </button>
-              </form>
-            </div>
-          )}
-
           {demo && (
             <form action={demoLoginAction} className={styles.demo}>
               <input type="hidden" name="kembali" value={returnTo} />
@@ -509,13 +415,9 @@ export default function CentralPortal({
                       Coba sebagai pendamping
                     </button>
                   </>
-                ) : tab === "admin" ? (
+                ) : (
                   <button type="submit" name="role" value="admin">
                     Coba sebagai petugas {activeInst.shortName}
-                  </button>
-                ) : (
-                  <button type="submit" name="role" value="super">
-                    Coba sebagai Super Admin
                   </button>
                 )}
               </div>

@@ -50,15 +50,10 @@ export default async function InstitutionDashboardPage(
     const { institution, auth, inst, ownInst } = model;
     return (
       <main className={styles.page}>
-        <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
+        <section className={`${styles.card} ${styles.statePanel}`}>
           <ShieldAlert size={42} color="#9c3824" style={{ margin: "0 auto 12px" }} />
           <h1
-            style={{
-              fontFamily: "var(--font-display, Georgia, serif)",
-              fontSize: 38,
-              color: "#183e31",
-              fontWeight: 400,
-            }}
+            className={styles.stateTitle}
           >
             Akses Instansi Ditolak
           </h1>
@@ -296,14 +291,14 @@ export default async function InstitutionDashboardPage(
             {data.auditLogs.length ? (
               <div className={styles.notifList}>
                 {data.auditLogs.slice(0, 10).map((log) => (
-                  <div key={log.id} className={styles.notifItem} style={{ padding: "10px 12px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}>
-                      <strong style={{ color: "#183e31" }}>{auditActionLabel(log.action)}</strong>
-                      <span style={{ color: "#607367" }}>{formatDateTime(log.createdAt)}</span>
+                  <div key={log.id} className={styles.notifItem}>
+                    <div className={styles.notifHead}>
+                      <strong className={styles.notifTitle}>{auditActionLabel(log.action)}</strong>
+                      <time className={styles.notifTime}>{formatDateTime(log.createdAt)}</time>
                     </div>
-                    <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>
+                    <p className={styles.notifBody}>
                       {log.actorName} · <span className={styles.mono}>{log.targetId}</span>
-                    </div>
+                    </p>
                   </div>
                 ))}
               </div>

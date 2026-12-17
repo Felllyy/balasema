@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   BookOpen,
@@ -87,6 +88,8 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const mobileNav = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const menu = openMenuPath === `${pathname}:${auth?.id ?? "guest"}`;
@@ -136,21 +139,26 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
         menuButton.current?.focus();
       }
     }
-    function onCustomSearch() {
-      setOpenMenuPath(null);
-      setQuery("");
-      dialog.current?.showModal();
-    }
     window.addEventListener("keydown", keydown);
-    window.addEventListener("civitown:open-search", onCustomSearch);
     const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("keydown", keydown);
-      window.removeEventListener("civitown:open-search", onCustomSearch);
       window.removeEventListener("scroll", onScroll);
     };
+  }, [menu]);
+
+  // Close the mobile menu on a tap outside it, the same way Esc already does.
+  useEffect(() => {
+    if (!menu) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (mobileNav.current?.contains(target) || menuButton.current?.contains(target)) return;
+      setOpenMenuPath(null);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [menu]);
 
   return (
@@ -269,11 +277,18 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
           </div>
         </div>
 
+        <AnimatePresence>
         {menu && (
-          <nav
+          <motion.nav
+            ref={mobileNav}
             className="mobile-nav"
             id="mobile-menu"
             aria-label="Navigasi seluler"
+            style={{ transformOrigin: "top right" }}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.985 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
             {auth && (
               <div className="mobile-identity-card" data-role={auth.role}>
@@ -330,8 +345,9 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
                 <ArrowRight size={15} />
               </Link>
             )}
-          </nav>
+          </motion.nav>
         )}
+        </AnimatePresence>
       </header>
 
       <dialog

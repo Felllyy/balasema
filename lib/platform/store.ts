@@ -18,7 +18,7 @@ export {
   getSuperAdminOverview,
   markCitizenNotificationsRead,
 } from "./dashboards.ts";
-export { findDemoAdmin, findDemoCitizen, findDemoSuperAdmin } from "./demo-accounts.ts";
+export { findDemoAdmin, findDemoCitizen } from "./demo-accounts.ts";
 export { isDemoMode } from "./demo-mode.ts";
 export { ensureLocalPlatformSeed } from "./demo.ts";
 export { verifyApplicationDocument } from "./document-review.ts";

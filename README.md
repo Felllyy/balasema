@@ -45,7 +45,8 @@ CIVITOWN adalah purwarupa. Dokumen yang diterbitkannya ditandai sebagai simulasi
   - **Super Admin**: Akses terbuka lintas 5 instansi dan 7 gedung dengan tautan langsung ke masing-masing dasbor.
 
 ### 2. Portal Autentikasi Terpusat (`/masuk`)
-- Satu-satunya halaman masuk untuk semua peran. Alamat lama `/akun` (bagi tamu) dan `/admin/[institution]/login` dialihkan ke sini.
+- Halaman masuk untuk warga, petugas pendampingan, dan Admin Instansi. Alamat lama `/akun` (bagi tamu) dan `/admin/[institution]/login` dialihkan ke sini.
+- Super Admin tidak ditawarkan di portal publik. Koordinator masuk lewat `/system-access` (tidak ditautkan dari `/masuk`, `noindex`). Keamanannya tetap di server: kredensial tabel `super_admins`, batas percobaan, dan catatan audit `super_admin_login`. Tidak ada tombol demo tanpa kata sandi untuk Super Admin, dan akun ini tidak dapat dibuat lewat pendaftaran.
 - Dalam mode demo, tersedia tombol untuk membuka akun contoh tanpa kata sandi.
 - Verifikasi kewenangan dilakukan sepenuhnya di sisi server terhadap basis data SQLite — pemilihan instansi pada antarmuka tidak pernah otomatis memberikan hak akses.
 - Sistem sesi tunggal (*single-session mutual exclusion*) mencegah kebocoran peran saat berpindah akun atau navigasi antara dasbor admin dan desa 3D.
@@ -161,7 +162,8 @@ flowchart TD
 | Rute | Akses | Deskripsi |
 | :--- | :--- | :--- |
 | `/` | Publik | Desa 3D dan kurasi layanan. Isinya menyesuaikan peran setelah masuk |
-| `/masuk` | Publik | Masuk dan daftar untuk semua peran |
+| `/masuk` | Publik | Masuk dan daftar untuk warga, petugas, dan Admin Instansi |
+| `/system-access` | Tidak ditautkan | Masuk Super Admin (verifikasi server, batas percobaan, audit) |
 | `/verifikasi`, `/verifikasi/[kode]` | Publik | Pemeriksaan keaslian dokumen terbit |
 | `/layanan` | Publik | Direktori 7 layanan usaha dengan pencarian & filter instansi/kategori |
 | `/layanan/[id]` | Publik / UMKM | Panduan lengkap persyaratan, tahapan verifikasi & formulir pengajuan |
@@ -237,7 +239,7 @@ Akun berikut otomatis dibuat saat menjalankan aplikasi secara lokal (`NODE_ENV !
 | **Admin Instansi** | Dinas PUPR | `admin.pupr` | `CivitownAdmin2026!` |
 | **Super Admin** | Lintas 5 Instansi | `superadmin` | `SuperAdminCivitown2026!` |
 
-> **Catatan Keamanan**: Kata sandi di atas hanya berlaku saat pengembangan lokal. Di produksi akun contoh baru dibuat bila `CIVITOWN_SEED_DEMO=1`. Akun tanpa kata sandi dari variabel lingkungan mendapat nilai acak dan hanya dapat dibuka lewat tombol demo di `/masuk`. Dalam mode itu siapa pun dapat membuka akun petugas, jadi jangan gunakan dokumen pribadi asli.
+> **Catatan Keamanan**: Kata sandi di atas hanya berlaku saat pengembangan lokal. Di produksi akun contoh baru dibuat bila `CIVITOWN_SEED_DEMO=1`. Akun tanpa kata sandi dari variabel lingkungan mendapat nilai acak dan hanya dapat dibuka lewat tombol demo di `/masuk`. Super Admin tidak punya tombol demo: di produksi setel `CIVITOWN_SUPER_ADMIN_PASSWORD` agar akun itu dapat dipakai. Dalam mode itu siapa pun dapat membuka akun petugas, jadi jangan gunakan dokumen pribadi asli.
 
 ---
 

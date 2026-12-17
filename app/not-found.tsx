@@ -28,8 +28,8 @@ export default function NotFound() {
       </div>
       <h1
         style={{
-          font: "400 clamp(38px, 5vw, 58px) / 0.98 var(--font-display, Georgia, serif)",
-          letterSpacing: "-0.03em",
+          font: "var(--type-h1)",
+          letterSpacing: "var(--track-display)",
           color: "#1c241f",
           marginBottom: "14px",
         }}

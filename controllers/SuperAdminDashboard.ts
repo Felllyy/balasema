@@ -8,7 +8,7 @@ export async function loadSuperAdminDashboard() {
   const auth = await getCurrentAuth();
 
   if (!auth) {
-    redirect("/masuk?peran=super");
+    redirect("/system-access");
   }
 
   if (auth.role !== "super_admin") {

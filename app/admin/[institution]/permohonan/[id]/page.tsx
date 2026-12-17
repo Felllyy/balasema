@@ -41,15 +41,10 @@ export default async function AdminApplicationReviewPage(
     const { institution, auth, inst, ownInst } = model;
     return (
       <main className={styles.page}>
-        <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
+        <section className={`${styles.card} ${styles.statePanel}`}>
           <ShieldAlert size={42} color="#9c3824" style={{ margin: "0 auto 12px" }} />
           <h1
-            style={{
-              fontFamily: "var(--font-display, Georgia, serif)",
-              fontSize: 36,
-              color: "#183e31",
-              fontWeight: 400,
-            }}
+            className={styles.stateTitle}
           >
             Akses Ditolak (RBAC)
           </h1>
@@ -78,15 +73,10 @@ export default async function AdminApplicationReviewPage(
     const { institution, inst, error } = model;
     return (
       <main className={styles.page}>
-        <section className={styles.card} style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
+        <section className={`${styles.card} ${styles.statePanel}`}>
           <ShieldAlert size={40} color="#9c3824" style={{ margin: "0 auto 12px" }} />
           <h1
-            style={{
-              fontFamily: "var(--font-display, Georgia, serif)",
-              fontSize: 34,
-              color: "#183e31",
-              fontWeight: 400,
-            }}
+            className={styles.stateTitle}
           >
             Permohonan Di Luar Kewenangan
           </h1>

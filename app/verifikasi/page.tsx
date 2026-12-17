@@ -1,6 +1,7 @@
 import platform from "@/components/platform/platform.module.css";
 import VerifyForm from "@/components/verification/VerifyForm";
-import { ChevronRight } from "lucide-react";
+import styles from "@/components/verification/verification.module.css";
+import { ChevronRight, EyeOff, FileText, Landmark, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -26,8 +27,38 @@ export default function VerifyPage() {
           </p>
         </div>
       </header>
-      <section className={platform.card} aria-label="Periksa kode validasi">
+      <section className={`${platform.card} ${styles.lookup}`} aria-label="Periksa kode validasi">
         <VerifyForm />
+        <aside className={styles.preview} aria-labelledby="verifikasi-isi">
+          <h2 id="verifikasi-isi">Yang akan Anda lihat</h2>
+          <ul>
+            <li>
+              <FileText size={17} aria-hidden="true" />
+              <span>
+                <strong>Jenis &amp; nomor dokumen</strong>
+                beserta nama usaha yang tercantum
+              </span>
+            </li>
+            <li>
+              <Landmark size={17} aria-hidden="true" />
+              <span>
+                <strong>Instansi penerbit</strong>
+                tanggal terbit dan masa berlaku
+              </span>
+            </li>
+            <li>
+              <ListChecks size={17} aria-hidden="true" />
+              <span>
+                <strong>Tahap pemeriksaan</strong>
+                instansi yang sudah memeriksa, berurutan
+              </span>
+            </li>
+          </ul>
+          <p>
+            <EyeOff size={14} aria-hidden="true" />
+            Nama pemilik dan berkas pendukung tidak ditampilkan.
+          </p>
+        </aside>
       </section>
     </main>
   );

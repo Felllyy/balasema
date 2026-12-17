@@ -1,5 +1,6 @@
+import { locations } from "@/components/world/locations";
 import { loadMapStats } from "@/controllers/mapStats";
-import { buildings, findService } from "@/data/catalog";
+import { buildings, findService, type BuildingId } from "@/data/catalog";
 import { getCurrentAuth } from "@/lib/auth/session";
 import { institutions } from "@/lib/platform/institutions";
 import { ensureLocalPlatformSeed } from "@/lib/platform/store";
@@ -33,6 +34,26 @@ export async function loadHome({
     .map((id) => findService(id)!)
     .filter(Boolean);
 
+  // Buildings visited by the scroll story on the home page: the path of a home food business,
+  // from business registration to food permit to halal certification. Content comes from the catalog.
+  const storyStops = (["perizinan", "pangan", "halal"] as const satisfies readonly BuildingId[]).map((id) => {
+    const service = findService(id)!;
+    const institution = institutions[service.institutionId];
+    return {
+      id,
+      number: locations[id].number,
+      building: buildings[id].name,
+      purpose: buildings[id].purpose,
+      institution: institution.name,
+      institutionCode: institution.code,
+      service: service.title,
+      estimate: service.processingEstimate,
+      steps: service.steps.map((step) => step.title),
+      guide: service.actions.guide,
+      village: service.actions.village,
+    };
+  });
+
   return {
     auth,
     initialLocation,
@@ -44,5 +65,6 @@ export async function loadHome({
     umkmService,
     panganService,
     directoryIndexServices,
+    storyStops,
   } as const;
 }

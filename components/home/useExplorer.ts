@@ -308,17 +308,6 @@ export function useExplorer({
             ? "Wujudkan Legalitas Usaha"
             : "Mulai Urus Izin Usaha";
 
-  const darkCardSubtitle =
-    isAdminScoped && ownInstitution
-      ? "Verifikasi berkas masuk & proses antrean instansi Anda."
-      : isSuperAdmin
-        ? "Pantau seluruh 5 instansi, permohonan, dan audit sistem."
-        : auth?.role === "petugas"
-          ? "Tanggapi konsultasi & pertanyaan pelaku UMKM."
-          : auth
-            ? "Daftarkan UMKM, unggah berkas, dan lacak progres izin."
-            : "Lihat syarat tiap layanan, lalu ajukan dari satu akun.";
-
   return {
     auth,
     isAdminScoped,
@@ -364,7 +353,6 @@ export function useExplorer({
     statusText,
     darkCardHref,
     darkCardTitle,
-    darkCardSubtitle,
   } as const;
 }
 export type ExplorerState = ReturnType<typeof useExplorer>;

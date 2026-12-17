@@ -10,7 +10,6 @@ import {
   ensureLocalPlatformSeed,
   findDemoAdmin,
   findDemoCitizen,
-  findDemoSuperAdmin,
   PlatformAccessError,
   PlatformInputError,
 } from "@/lib/platform/store";
@@ -103,6 +102,10 @@ export async function centralAdminAuthAction(
   redirect(`/admin/${verifiedInstitution}`);
 }
 
+/**
+ * Dipakai halaman /system-access. Keamanan tidak bergantung pada URL itu: action ini memverifikasi
+ * kredensial tabel super_admins di server, membatasi percobaan, dan mencatat login ke audit.
+ */
 export async function centralSuperAdminAuthAction(
   _previous: AuthActionState,
   form: FormData,
@@ -149,13 +152,9 @@ export async function demoLoginAction(form: FormData) {
       await openInstitutionAdminSession(admin);
       destination = `/admin/${institutionId}`;
     }
-  } else if (role === "super") {
-    const admin = findDemoSuperAdmin();
-    if (admin) {
-      await openSuperAdminSession(admin);
-      destination = "/admin/super";
-    }
   }
+  // Tidak ada jalur demo tanpa kata sandi untuk Super Admin: akses istimewa selalu lewat
+  // centralSuperAdminAuthAction (kredensial + batas percobaan + catatan audit).
 
   if (!destination) redirect("/masuk");
   revalidatePath("/", "layout");
