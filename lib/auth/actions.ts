@@ -71,7 +71,7 @@ export async function centralAdminAuthAction(
   await ensureLocalPlatformSeed();
   const institutionId = str(form, "institutionId");
   if (!isInstitutionId(institutionId)) {
-    return { message: "Pilih salah satu instansi pemerintah CIVITOWN yang valid." };
+    return { message: "Pilih salah satu instansi pemerintah BALESEMA yang valid." };
   }
 
   let verifiedInstitution = institutionId;

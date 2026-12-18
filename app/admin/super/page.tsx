@@ -25,7 +25,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Dasbor Super Admin",
   description:
-    "Pusat kendali lintas 5 instansi pemerintah, pemantauan antrean perizinan, dan audit sistem CIVITOWN.",
+    "Pusat kendali lintas 5 instansi pemerintah, pemantauan antrean perizinan, dan audit sistem BALESEMA.",
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export default async function SuperAdminDashboardPage() {
           </h1>
           <p className={styles.lead} style={{ marginTop: 10 }}>
             Anda saat ini masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}). Dasbor
-            Super Admin hanya dapat diakses oleh akun dengan kewenangan Super Admin CIVITOWN.
+            Super Admin hanya dapat diakses oleh akun dengan kewenangan Super Admin BALESEMA.
           </p>
           <div
             style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}
@@ -78,7 +78,7 @@ export default async function SuperAdminDashboardPage() {
           </span>
           <h1>Kendali Lintas Instansi.</h1>
           <p>
-            Pengawasan terpadu 5 instansi pemerintah CIVITOWN, pemantauan antrean perizinan UMKM, dan jejak
+            Pengawasan terpadu 5 instansi pemerintah BALESEMA, pemantauan antrean perizinan UMKM, dan jejak
             audit keamanan sistem.
           </p>
         </div>
@@ -94,7 +94,7 @@ export default async function SuperAdminDashboardPage() {
         </div>
       </header>
 
-      <section className={styles.statsGrid} aria-label="Ringkasan global platform CIVITOWN">
+      <section className={styles.statsGrid} aria-label="Ringkasan global platform BALESEMA">
         <div className={styles.statCard}>
           <small>Total Permohonan</small>
           <strong>{data.counts.totalApplications}</strong>
@@ -130,7 +130,7 @@ export default async function SuperAdminDashboardPage() {
             Portal Instansi <ArrowRight size={14} />
           </Link>
         </div>
-        <div className={styles.gridCards}>
+        <div className={styles.gridInstitutions}>
           {institutionList.map((inst) => {
             const stat = getInstitutionMapTotals(data.mapStats, inst.id);
             return (
@@ -149,47 +149,15 @@ export default async function SuperAdminDashboardPage() {
                     style={{ objectFit: "contain" }}
                   />
                 </div>
-                <h3 style={{ fontSize: 18, color: "#183e31", lineHeight: 1.2 }}>{inst.shortName}</h3>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
-                  <div
-                    style={{
-                      background: "#f2f6eb",
-                      border: "1px solid #d5e0cd",
-                      borderRadius: 9,
-                      padding: "7px 10px",
-                    }}
-                  >
-                    <strong
-                      style={{
-                        display: "block",
-                        fontSize: 17,
-                        fontFamily: "ui-monospace, monospace",
-                        color: "#183e31",
-                      }}
-                    >
-                      {String(stat?.pendingApplications ?? 0).padStart(2, "0")}
-                    </strong>
-                    <span style={{ fontSize: 12, color: "#52645a" }}>Menunggu</span>
+                <h3 className={styles.instCardTitle}>{inst.shortName}</h3>
+                <div className={styles.instMetricGrid}>
+                  <div className={styles.instMetric}>
+                    <strong>{String(stat?.pendingApplications ?? 0).padStart(2, "0")}</strong>
+                    <span>Menunggu</span>
                   </div>
-                  <div
-                    style={{
-                      background: "#f2f6eb",
-                      border: "1px solid #d5e0cd",
-                      borderRadius: 9,
-                      padding: "7px 10px",
-                    }}
-                  >
-                    <strong
-                      style={{
-                        display: "block",
-                        fontSize: 17,
-                        fontFamily: "ui-monospace, monospace",
-                        color: "#183e31",
-                      }}
-                    >
-                      {String(stat?.documentsToReview ?? 0).padStart(2, "0")}
-                    </strong>
-                    <span style={{ fontSize: 12, color: "#52645a" }}>Berkas</span>
+                  <div className={styles.instMetric}>
+                    <strong>{String(stat?.documentsToReview ?? 0).padStart(2, "0")}</strong>
+                    <span>Berkas</span>
                   </div>
                 </div>
                 <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", gap: 8 }}>
@@ -243,8 +211,8 @@ export default async function SuperAdminDashboardPage() {
                         <div style={{ fontWeight: 620, marginTop: 2 }}>{app.title}</div>
                       </td>
                       <td>
-                        <div style={{ fontWeight: 620, color: "#183e31" }}>{app.ownerName}</div>
-                        <div style={{ fontSize: 12, color: "#52645a" }}>
+                        <div className={styles.cellTitle}>{app.ownerName}</div>
+                        <div className={styles.cellMeta}>
                           {app.businessName} · KBLI {app.kbliCode} ({riskLevelLabels[app.riskLevel]})
                         </div>
                       </td>
@@ -283,7 +251,7 @@ export default async function SuperAdminDashboardPage() {
               </h2>
             </div>
             {data.auditLogs.length ? (
-              <div className={styles.notifList}>
+              <div className={`${styles.notifList} ${styles.scrollFeed}`}>
                 {data.auditLogs.slice(0, 12).map((log) => (
                   <div key={log.id} className={styles.notifItem}>
                     <div className={styles.notifHead}>

@@ -4,7 +4,7 @@ export function samplePdf(title: string) {
   const stream = [
     "BT /F1 22 Tf 64 740 Td (BERKAS CONTOH) Tj ET",
     `BT /F1 14 Tf 64 706 Td (${text(title)}) Tj ET`,
-    "BT /F1 11 Tf 64 676 Td (Dibuat untuk demonstrasi CIVITOWN. Bukan dokumen asli.) Tj ET",
+    "BT /F1 11 Tf 64 676 Td (Dibuat untuk demonstrasi BALESEMA. Bukan dokumen asli.) Tj ET",
     "0.6 w 64 660 m 531 660 l S",
   ].join("\n");
   const objects = [

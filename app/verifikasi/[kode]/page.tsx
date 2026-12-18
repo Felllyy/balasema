@@ -86,7 +86,7 @@ export default async function VerificationResultPage(props: Parameters<typeof lo
               <h2>Kode {code} tidak ditemukan</h2>
               <p>
                 Periksa kembali penulisannya. Kode diawali CVT dan diikuti 8 karakter. Bila kode sudah benar,
-                dokumen tersebut tidak terbit dari CIVITOWN.
+                dokumen tersebut tidak terbit dari BALESEMA.
               </p>
             </div>
           </div>

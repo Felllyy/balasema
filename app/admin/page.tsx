@@ -11,7 +11,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Portal Admin Instansi",
   description:
-    "Pilih instansi pemerintah CIVITOWN untuk masuk ke dasbor verifikasi dan pemrosesan perizinan sesuai kewenangan.",
+    "Pilih instansi pemerintah BALESEMA untuk masuk ke dasbor verifikasi dan pemrosesan perizinan sesuai kewenangan.",
 };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -31,7 +31,7 @@ export default async function AdminPortalIndexPage() {
           </h1>
           <p className={styles.lead} style={{ marginTop: 10 }}>
             Anda masuk sebagai <strong>{roleBadgeLabel(auth)}</strong> (@{auth.username}). Portal administrasi
-            instansi hanya diperuntukkan bagi Admin Instansi dan Super Admin CIVITOWN.
+            instansi hanya diperuntukkan bagi Admin Instansi dan Super Admin BALESEMA.
           </p>
           <div
             style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18 }}
@@ -74,15 +74,14 @@ export default async function AdminPortalIndexPage() {
         </Link>
       </header>
 
-      <section className={styles.gridCards} aria-label="Daftar instansi pemerintah">
+      <section className={styles.gridInstitutions} aria-label="Daftar instansi pemerintah">
         {institutionList.map((inst) => {
           const stat = getInstitutionMapTotals(mapStats, inst.id);
           const allowed = canManageInstitution(auth, inst.id);
           return (
             <article
               key={inst.id}
-              className={styles.instCard}
-              style={!allowed ? { opacity: 0.78, background: "#f5f7f3" } : undefined}
+              className={`${styles.instCard} ${!allowed ? styles.instCardLocked : ""}`}
             >
               <div
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
@@ -101,70 +100,28 @@ export default async function AdminPortalIndexPage() {
                   style={{ objectFit: "contain", filter: allowed ? undefined : "grayscale(65%)" }}
                 />
               </div>
-              <h2 style={{ fontSize: 19, color: "#183e31", lineHeight: 1.2 }}>{inst.shortName}</h2>
-              <p style={{ fontSize: 12.5, fontWeight: 600, color: "#4b6254" }}>{inst.name}</p>
-              <p style={{ fontSize: 13, color: "#52645a", lineHeight: 1.5 }}>{inst.description}</p>
+              <h2 className={styles.instCardTitle}>{inst.shortName}</h2>
+              <p className={styles.instCardSub}>{inst.name}</p>
+              <p className={styles.instCardDesc}>{inst.description}</p>
 
               {allowed ? (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
-                  <div
-                    style={{
-                      background: "#f2f6eb",
-                      border: "1px solid #d5e0cd",
-                      borderRadius: 9,
-                      padding: "8px 10px",
-                    }}
-                  >
-                    <strong
-                      style={{
-                        display: "block",
-                        fontSize: 18,
-                        fontFamily: "ui-monospace, monospace",
-                        color: "#183e31",
-                      }}
-                    >
-                      {String(stat?.pendingApplications ?? 0).padStart(2, "0")}
-                    </strong>
-                    <span style={{ fontSize: 12, color: "#52645a" }}>Menunggu</span>
+                <div className={styles.instMetricGrid}>
+                  <div className={styles.instMetric}>
+                    <strong>{String(stat?.pendingApplications ?? 0).padStart(2, "0")}</strong>
+                    <span>Menunggu</span>
                   </div>
-                  <div
-                    style={{
-                      background: "#f2f6eb",
-                      border: "1px solid #d5e0cd",
-                      borderRadius: 9,
-                      padding: "8px 10px",
-                    }}
-                  >
-                    <strong
-                      style={{
-                        display: "block",
-                        fontSize: 18,
-                        fontFamily: "ui-monospace, monospace",
-                        color: "#183e31",
-                      }}
-                    >
-                      {String(stat?.documentsToReview ?? 0).padStart(2, "0")}
-                    </strong>
-                    <span style={{ fontSize: 12, color: "#52645a" }}>Berkas verifikasi</span>
+                  <div className={styles.instMetric}>
+                    <strong>{String(stat?.documentsToReview ?? 0).padStart(2, "0")}</strong>
+                    <span>Berkas verifikasi</span>
                   </div>
                 </div>
               ) : (
-                <div
-                  style={{
-                    background: "#f3efe4",
-                    border: "1px solid #d9ceb5",
-                    borderRadius: 9,
-                    padding: "8px 10px",
-                    fontSize: 12,
-                    color: "#5b4a28",
-                    marginTop: 4,
-                  }}
-                >
-                  Terkunci — berada di luar kewenangan {auth.institutionShortName}.
+                <div className={styles.instLockedNote}>
+                  Terkunci, berada di luar kewenangan {auth.institutionShortName}.
                 </div>
               )}
 
-              <div style={{ fontSize: 12, color: "#566a5e", marginTop: 2 }}>
+              <div className={styles.instCardMeta}>
                 {inst.phone} · {inst.serviceHours}
               </div>
 

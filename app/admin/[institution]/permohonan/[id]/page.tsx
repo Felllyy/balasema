@@ -16,15 +16,18 @@ import { formatBytes } from "@/lib/platform/upload-rules";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Building2,
   CheckCircle2,
   ChevronRight,
   Download,
   FileBadge2,
   FileCheck2,
+  FileText,
   History,
   Landmark,
   ShieldAlert,
   ShieldCheck,
+  UserRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -104,6 +107,9 @@ export default async function AdminApplicationReviewPage(
     forwardTo,
     finalizeBlocker,
   } = model;
+  const verifiedCount = documents.filter((doc) => doc.status === "terverifikasi").length;
+  const allDocsVerified = documents.length > 0 && verifiedCount === documents.length;
+
   return (
     <main className={styles.page}>
       <nav aria-label="Jejak navigasi" className={styles.crumb}>
@@ -129,10 +135,22 @@ export default async function AdminApplicationReviewPage(
             <ShieldCheck size={14} /> Verifikasi {inst.shortName} · {application.id}
           </span>
           <h1>{application.title}</h1>
-          <p>
-            Pemohon: <strong>{application.ownerName}</strong> · Usaha: <strong>{business.name}</strong> (KBLI{" "}
-            {business.kbliCode})
-          </p>
+          <div className={styles.heroMetaStrip}>
+            <span className={styles.heroMetaPill}>
+              <UserRound size={13} aria-hidden="true" />
+              Pemohon: <strong>{application.ownerName}</strong>
+            </span>
+            <span className={styles.heroMetaPill}>
+              <Building2 size={13} aria-hidden="true" />
+              Usaha: <strong>{business.name}</strong>
+            </span>
+            <span className={styles.heroMetaPill}>
+              KBLI <strong>{business.kbliCode}</strong>
+            </span>
+            <span className={styles.heroMetaPill}>
+              Tahap <strong>{application.currentStageOrder}/{application.totalStages}</strong>
+            </span>
+          </div>
         </div>
         <div className={styles.heroActions}>
           <ApplicationStatusBadge status={application.status} />
@@ -150,50 +168,52 @@ export default async function AdminApplicationReviewPage(
               <h2>
                 <FileCheck2 size={19} /> Verifikasi Dokumen Pemohon ({documents.length})
               </h2>
+              <span className={styles.progressPill} data-complete={allDocsVerified}>
+                {verifiedCount}/{documents.length} terverifikasi
+              </span>
             </div>
-            {documents.map((doc) => (
-              <div
-                key={doc.id}
-                className={styles.docRow}
-                style={{ flexDirection: "column", flexWrap: "nowrap", alignItems: "stretch", gap: 0 }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    flexWrap: "wrap",
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <strong style={{ fontSize: 14.5, color: "#183e31" }}>{doc.requirementLabel}</strong>
-                    <div style={{ fontSize: 12, color: "#52645a", marginTop: 2 }}>
-                      {doc.fileName} · {formatBytes(doc.sizeBytes)} · Diunggah{" "}
-                      {formatDateTime(doc.uploadedAt)}
+            <div className={styles.docVerifyList}>
+              {documents.map((doc) => (
+                <article key={doc.id} className={styles.docVerifyCard}>
+                  <div className={styles.docVerifyHead}>
+                    <div className={styles.docVerifyMeta}>
+                      <span className={styles.docVerifyIcon} aria-hidden="true">
+                        <FileText size={17} />
+                      </span>
+                      <div>
+                        <strong className={styles.cellTitle} style={{ fontSize: 14.5 }}>
+                          {doc.requirementLabel}
+                        </strong>
+                        <div className={styles.cellMeta}>
+                          {doc.fileName} · {formatBytes(doc.sizeBytes)} · Diunggah{" "}
+                          {formatDateTime(doc.uploadedAt)}
+                        </div>
+                      </div>
+                    </div>
+                    <div className={styles.docVerifyTools}>
+                      <DocumentStatusBadge status={doc.status} />
+                      <a
+                        href={`/api/documents/${doc.id}`}
+                        className={styles.secondary}
+                        style={{ minHeight: 34, padding: "5px 12px", fontSize: 12.5 }}
+                      >
+                        <Download size={13} /> Unduh Berkas
+                      </a>
                     </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <DocumentStatusBadge status={doc.status} />
-                    <a
-                      href={`/api/documents/${doc.id}`}
-                      className={styles.secondary}
-                      style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
-                    >
-                      <Download size={13} /> Unduh Berkas
-                    </a>
-                  </div>
-                </div>
-                {canAct && (
-                  <DocumentVerifyForm
-                    institutionId={institution}
-                    documentId={doc.id}
-                    currentStatus={doc.status}
-                    currentNote={doc.reviewNote}
-                  />
-                )}
-              </div>
-            ))}
+                  {canAct && (
+                    <div className={styles.docVerifyFormWrap}>
+                      <DocumentVerifyForm
+                        institutionId={institution}
+                        documentId={doc.id}
+                        currentStatus={doc.status}
+                        currentNote={doc.reviewNote}
+                      />
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
           </section>
 
           {/* Workflow Decision Panel */}
@@ -227,7 +247,7 @@ export default async function AdminApplicationReviewPage(
 
           {/* Issued Documents Preview */}
           {issued.length > 0 && (
-            <section className={styles.card} style={{ background: "#f4faf5", borderColor: "#9ec4a9" }}>
+            <section className={styles.card} style={{ background: "#f4f7f1", borderColor: "#b7cbb9" }}>
               <div className={styles.cardHeader}>
                 <h2>
                   <FileBadge2 size={18} /> Dokumen Resmi Diterbitkan
@@ -236,8 +256,8 @@ export default async function AdminApplicationReviewPage(
               {issued.map((doc) => (
                 <div key={doc.id} className={styles.docRow}>
                   <div>
-                    <strong>{doc.title}</strong>
-                    <div style={{ fontSize: 12.5, color: "#4b6255", marginTop: 3 }}>
+                    <strong className={styles.cellTitle}>{doc.title}</strong>
+                    <div className={styles.cellMeta} style={{ fontSize: 12.5, marginTop: 3 }}>
                       No. <span className={styles.mono}>{doc.documentNumber}</span> · Validasi{" "}
                       <span className={styles.mono}>{doc.verificationCode}</span> · Berlaku s.d.{" "}
                       {formatDateOnly(doc.validUntil)}
@@ -270,53 +290,55 @@ export default async function AdminApplicationReviewPage(
 
         <aside>
           <section className={styles.cardMuted}>
-            <div className={styles.cardHeader}>
+            <div className={styles.cardHeader} style={{ marginBottom: 14 }}>
               <h2>
                 <Landmark size={18} /> Data Pemohon & UMKM
               </h2>
             </div>
-            <dl className={styles.metaList}>
-              <div>
-                <dt>Pemohon</dt>
-                <dd>{application.ownerName}</dd>
+
+            <div className={styles.asideProfileHead}>
+              <span className={styles.asideAvatar} aria-hidden="true">
+                <Building2 size={18} />
+              </span>
+              <div className={styles.asideProfileInfo}>
+                <strong>{business.name}</strong>
+                <span>Pemohon: {application.ownerName}</span>
+                <span className={styles.asideRiskChip}>{riskLevelLabels[business.riskLevel]}</span>
               </div>
-              <div>
-                <dt>Nama Usaha</dt>
-                <dd>{business.name}</dd>
-              </div>
+            </div>
+
+            <dl className={styles.metaGrid2}>
               <div>
                 <dt>Kategori</dt>
                 <dd>{business.category}</dd>
               </div>
               <div>
+                <dt>NIB Tercatat</dt>
+                <dd className={styles.mono}>{business.nibNumber || "Belum tercatat"}</dd>
+              </div>
+              <div className={styles.metaSpanFull}>
                 <dt>KBLI</dt>
                 <dd>
-                  {business.kbliCode} — {business.kbliTitle}
+                  <span className={styles.mono}>{business.kbliCode}</span> · {business.kbliTitle}
                 </dd>
               </div>
-              <div>
-                <dt>Klasifikasi Risiko</dt>
-                <dd>{riskLevelLabels[business.riskLevel]}</dd>
-              </div>
-              <div>
-                <dt>NIB Tercatat</dt>
-                <dd>{business.nibNumber || "Belum tercatat"}</dd>
-              </div>
-              <div>
+              <div className={styles.metaSpanFull}>
                 <dt>Lokasi Usaha</dt>
                 <dd>{business.address}</dd>
               </div>
-              <div>
-                <dt>Deskripsi Usaha</dt>
-                <dd style={{ fontWeight: 450, color: "#44574d" }}>{business.description}</dd>
-              </div>
-              {application.notes && (
-                <div>
-                  <dt>Catatan Pemohon</dt>
-                  <dd style={{ fontWeight: 450, color: "#44574d" }}>{application.notes}</dd>
-                </div>
-              )}
             </dl>
+
+            <div className={styles.asideBioBox}>
+              <span>Deskripsi Usaha</span>
+              <p>{business.description}</p>
+            </div>
+
+            {application.notes && (
+              <div className={`${styles.asideBioBox} ${styles.asideBioNote}`}>
+                <span>Catatan Pemohon</span>
+                <p>{application.notes}</p>
+              </div>
+            )}
           </section>
 
           <section className={styles.card}>

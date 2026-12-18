@@ -15,7 +15,6 @@ export default function MapToolbar({ state }: { state: ExplorerState }) {
             (isAdminScoped || isSuperAdmin ? " is-admin-badge" : "")
           }
         >
-          <i />
           {statusText}
         </div>
         {interactionState === "explore" && (

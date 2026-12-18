@@ -71,10 +71,10 @@ export function StageProgressTimeline({
             </span>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <strong style={{ fontSize: 14, color: "#183e31" }}>{stage.stageName}</strong>
-                <span style={{ fontSize: 12, color: "#52645a" }}>· {inst.shortName}</span>
+                <strong style={{ fontSize: 14, color: "var(--ink)" }}>{stage.stageName}</strong>
+                <span style={{ fontSize: 12, color: "var(--muted)" }}>· {inst.shortName}</span>
               </div>
-              <p style={{ fontSize: 13, color: "#52645a", marginTop: 3, lineHeight: 1.45 }}>
+              <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 3, lineHeight: 1.5 }}>
                 {stage.description}
               </p>
               {stage.isExternalOfficial && stage.externalPortalUrl && (
@@ -82,16 +82,8 @@ export function StageProgressTimeline({
                   href={stage.externalPortalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 5,
-                    marginTop: 5,
-                    fontSize: 12,
-                    fontWeight: 650,
-                    color: "#214f3e",
-                    textDecoration: "underline",
-                  }}
+                  className={styles.notifLink}
+                  style={{ marginTop: 5 }}
                 >
                   Lanjut ke portal resmi: {stage.externalPortalLabel} <ExternalLink size={12} />
                 </a>
@@ -116,18 +108,18 @@ export function HistoryTimeline({ history }: { history: ApplicationHistoryRecord
             </span>
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-                <strong style={{ fontSize: 13.5, color: "#183e31" }}>{entry.action}</strong>
-                <time style={{ fontSize: 12, color: "#5f7165" }}>{formatDateTime(entry.createdAt)}</time>
+                <strong style={{ fontSize: 13.5, color: "var(--ink)" }}>{entry.action}</strong>
+                <time style={{ fontSize: 12, color: "var(--muted)" }}>{formatDateTime(entry.createdAt)}</time>
               </div>
               <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
                 <ApplicationStatusBadge status={entry.toStatus} />
-                <span style={{ fontSize: 12, color: "#52645a" }}>
+                <span style={{ fontSize: 12, color: "var(--muted)" }}>
                   {entry.actorName}
                   {inst ? ` · ${inst.shortName}` : ""}
                 </span>
               </div>
               {entry.note && (
-                <p style={{ fontSize: 13, color: "#394c42", marginTop: 6, lineHeight: 1.5, background: "#f5f8f0", padding: "8px 11px", borderRadius: 8 }}>
+                <p style={{ fontSize: 13, color: "var(--text-2)", marginTop: 8, lineHeight: 1.55, background: "var(--surface-2)", border: "1px solid var(--border-subtle)", padding: "9px 12px", borderRadius: 8 }}>
                   {entry.note}
                 </p>
               )}

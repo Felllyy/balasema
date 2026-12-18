@@ -14,6 +14,8 @@ import {
   assertRequiredFiles,
   createLicensingApplication,
   markCitizenNotificationsRead,
+  markInstitutionNotificationsRead,
+  markSingleNotificationRead,
   PlatformAccessError,
   PlatformInputError,
   processApplicationAction,
@@ -214,9 +216,39 @@ export async function resubmitApplicationAction(
 
 export async function markNotificationsReadAction() {
   const auth = await getCurrentAuth();
-  if (!auth || auth.role !== "warga") return;
-  markCitizenNotificationsRead(auth.id);
-  revalidatePath("/dasbor");
+  if (!auth) return;
+  if (auth.role === "warga") {
+    markCitizenNotificationsRead(auth.id);
+    revalidatePath("/dasbor");
+    revalidatePath("/", "layout");
+    return;
+  }
+  if (auth.role === "admin_instansi" && auth.institutionId) {
+    markInstitutionNotificationsRead(auth.institutionId);
+    revalidatePath(`/admin/${auth.institutionId}`);
+    revalidatePath("/", "layout");
+  }
+}
+
+export async function markNotificationReadAction(notificationId: number) {
+  if (!Number.isInteger(notificationId) || notificationId <= 0) return;
+  const auth = await getCurrentAuth();
+  if (!auth) return;
+  if (auth.role === "warga") {
+    const changed = markSingleNotificationRead(notificationId, "warga", auth.id);
+    if (changed) {
+      revalidatePath("/dasbor");
+      revalidatePath("/", "layout");
+    }
+    return;
+  }
+  if (auth.role === "admin_instansi" && auth.institutionId) {
+    const changed = markSingleNotificationRead(notificationId, "instansi", auth.institutionId);
+    if (changed) {
+      revalidatePath(`/admin/${auth.institutionId}`);
+      revalidatePath("/", "layout");
+    }
+  }
 }
 
 export async function verifyDocumentAction(

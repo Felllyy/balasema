@@ -23,7 +23,7 @@ try {
   await provisionSuperAdmin(
     "superadmin",
     password,
-    "Koordinator Utama CIVITOWN",
+    "Koordinator Utama BALESEMA",
     "Super Administrator Lintas Instansi",
   );
   for (const inst of institutionList) {

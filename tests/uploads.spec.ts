@@ -20,6 +20,7 @@ async function signUp(page: Page, destination: string) {
 
 test("upload modal validates, stores, replaces and removes files without leaving the page", async ({ page }) => {
   await signUp(page, "/layanan/pangan");
+  await expect(page.getByRole("button",{name:"Lanjut ke profil usaha"})).toBeDisabled();
   const trigger = page.getByRole("button", { name: /berkas Rancangan Label/ }).first();
   const dialog = page.getByRole("dialog");
 
@@ -83,18 +84,24 @@ test("a rejected application keeps the answers and creates no business profile",
   await dialog.getByRole("button", { name: "Selesai" }).click();
   await expect(dialog).toBeHidden();
 
+  await page.getByRole("button",{name:"Lanjut ke profil usaha"}).click();
   await page.getByLabel("Nama Usaha").fill("Kopi Uji");
   await page.getByLabel("Alamat Lokasi Usaha").fill("Jl. Uji No. 1");
   await page.getByLabel("Deskripsi Kegiatan Usaha").fill("Menjual kopi sangrai kemasan.");
   // Remove the browser's own check to prove that the server rejects the code as well.
   await page.getByLabel("Kode KBLI").evaluate((input) => input.removeAttribute("pattern"));
   await page.getByLabel("Kode KBLI").fill("ABCDE");
+  await page.getByRole("button",{name:"Periksa pengajuan",exact:true}).last().click();
   await page.getByRole("button", { name: /^Ajukan Informasi/ }).click();
   await expect(page.locator("form").getByRole("alert")).toContainText("5 angka");
+  await page.getByRole("button",{name:"Sebelumnya",exact:true}).click();
   await expect(page.getByLabel("Nama Usaha")).toHaveValue("Kopi Uji");
+  await page.getByRole("button",{name:"Sebelumnya",exact:true}).click();
   await expect(page.getByText("rencana.pdf")).toBeVisible();
 
+  await page.getByRole("button",{name:"Lanjut ke profil usaha"}).click();
   await page.getByLabel("Kode KBLI").fill("10761");
+  await page.getByRole("button",{name:"Periksa pengajuan",exact:true}).last().click();
   await page.getByRole("button", { name: /^Ajukan Informasi/ }).click();
   await expect(page).toHaveURL(/\/dasbor\/permohonan\/IZN-/);
   await page.goto("/dasbor?tab=usaha");
@@ -110,6 +117,7 @@ test("uploads are private to their owner and reject other origins", async ({ pag
   expect((await page.request.post("/api/uploads", { multipart: form("tamu.pdf") })).status()).toBe(401);
 
   await signUp(page, "/layanan/pangan");
+  await expect(page.getByRole("button",{name:"Lanjut ke profil usaha"})).toBeDisabled();
   const saved = await page.request.post("/api/uploads", { multipart: form("milik-a.pdf") });
   expect(saved.status()).toBe(201);
   const { file } = (await saved.json()) as { file: { id: string } };

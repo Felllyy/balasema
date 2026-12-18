@@ -1,3 +1,4 @@
+import StageViewer from "@/components/platform/StageViewer";
 import ResubmitForm from "@/components/platform/ResubmitForm";
 import {
   ApplicationStatusBadge,
@@ -5,7 +6,6 @@ import {
   formatDateOnly,
   formatDateTime,
   HistoryTimeline,
-  StageProgressTimeline,
 } from "@/components/platform/SharedUI";
 import styles from "@/components/platform/platform.module.css";
 import { loadCitizenApplicationDetail } from "@/controllers/CitizenApplicationDetail";
@@ -107,7 +107,8 @@ export default async function CitizenApplicationDetailPage(
                 Tahap {application.currentStageOrder} / {application.totalStages}
               </span>
             </div>
-            <StageProgressTimeline
+            <StageViewer
+              key={application.currentStageOrder}
               stages={stages}
               currentStageOrder={application.currentStageOrder}
               status={application.status}
@@ -116,7 +117,7 @@ export default async function CitizenApplicationDetailPage(
 
           {/* Issued Documents (when issued) */}
           {issued.length > 0 && (
-            <section className={styles.card} style={{ borderColor: "#9cc2a8", background: "#f4faf5" }}>
+            <section className={styles.card} style={{ borderColor: "#b7cbb9", background: "#f4f7f1" }}>
               <div className={styles.cardHeader}>
                 <h2>
                   <FileBadge2 size={19} /> Dokumen Resmi Diterbitkan
@@ -125,14 +126,14 @@ export default async function CitizenApplicationDetailPage(
               {issued.map((doc) => (
                 <div key={doc.id} className={styles.docRow}>
                   <div>
-                    <strong style={{ fontSize: 15, color: "#183e31" }}>{doc.title}</strong>
-                    <div style={{ fontSize: 12.5, color: "#43594d", marginTop: 4 }}>
+                    <strong className={styles.cellTitle} style={{ fontSize: 15 }}>{doc.title}</strong>
+                    <div className={styles.cellMeta} style={{ fontSize: 12.5, marginTop: 4 }}>
                       Nomor: <span className={styles.mono}>{doc.documentNumber}</span> · Kode Validasi:{" "}
                       <Link href={`/verifikasi/${doc.verificationCode}`} className={styles.codeLink}>
                         {doc.verificationCode}
                       </Link>
                     </div>
-                    <div style={{ fontSize: 12, color: "#52645a", marginTop: 3 }}>
+                    <div className={styles.cellMeta} style={{ marginTop: 3 }}>
                       Berlaku hingga <strong>{formatDateOnly(doc.validUntil)}</strong> · Ditetapkan oleh{" "}
                       {doc.issuedByName}
                     </div>
@@ -177,7 +178,11 @@ export default async function CitizenApplicationDetailPage(
 
           {/* Revision Resubmission Form */}
           {application.status === "perlu_revisi" && service && (
-            <section className={styles.card} style={{ borderColor: "#e2bf87", background: "#fffbf3" }}>
+            <section
+              id="revisi"
+              className={styles.card}
+              style={{ scrollMarginTop: 100, borderColor: "#e2bf87", background: "#fffbf3" }}
+            >
               <div className={styles.cardHeader}>
                 <h2>
                   <RefreshCw size={18} /> Perbaiki & Ajukan Ulang Revisi
@@ -213,20 +218,20 @@ export default async function CitizenApplicationDetailPage(
             {documents.map((doc) => (
               <div key={doc.id} className={styles.docRow}>
                 <div>
-                  <strong style={{ fontSize: 14, color: "#183e31" }}>{doc.requirementLabel}</strong>
-                  <div style={{ fontSize: 12, color: "#52645a", marginTop: 2 }}>
-                    {doc.fileName} · {formatBytes(doc.sizeBytes)} · Diunggah{" "}
-                    {formatDateTime(doc.uploadedAt)}
+                  <strong className={styles.cellTitle} style={{ fontSize: 14 }}>{doc.requirementLabel}</strong>
+                  <div className={styles.cellMeta}>
+                    {doc.fileName} · {formatBytes(doc.sizeBytes)} · Diunggah {formatDateTime(doc.uploadedAt)}
                   </div>
                   {doc.reviewNote && (
                     <div
                       style={{
                         fontSize: 12.5,
                         color: "#86471a",
-                        marginTop: 5,
+                        marginTop: 6,
                         background: "#fdf3e3",
-                        padding: "6px 10px",
-                        borderRadius: 7,
+                        border: "1px solid #efd5ad",
+                        padding: "7px 11px",
+                        borderRadius: 8,
                       }}
                     >
                       Catatan petugas: {doc.reviewNote}
@@ -291,7 +296,7 @@ export default async function CitizenApplicationDetailPage(
               <div>
                 <dt>KBLI & Risiko</dt>
                 <dd>
-                  {business.kbliCode} — {business.kbliTitle} ({riskLevelLabels[business.riskLevel]})
+                  {business.kbliCode} · {business.kbliTitle} ({riskLevelLabels[business.riskLevel]})
                 </dd>
               </div>
               <div>

@@ -33,7 +33,9 @@ export default function ScrollChoreography() {
     root.dataset.motion = "ready";
 
     const revealed = new WeakSet<Element>();
+    const hiddenNodes = new Set<HTMLElement>();
     const pendingInView: HTMLElement[] = [];
+    let parallaxNodes: HTMLElement[] = [];
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -43,6 +45,7 @@ export default function ScrollChoreography() {
           const el = entry.target as HTMLElement;
           if (revealed.has(el)) continue;
           revealed.add(el);
+          hiddenNodes.delete(el);
           io.unobserve(el);
           if (!el.style.getPropertyValue("--reveal-delay")) {
             const explicitDelay = el.dataset.delay;
@@ -68,6 +71,7 @@ export default function ScrollChoreography() {
 
         if (isMutation || rect.top < fold) {
           revealed.add(el);
+          hiddenNodes.delete(el);
           const ms = explicitDelay ? Number(explicitDelay) : Math.min(aboveCount * 55, 280);
           el.style.setProperty("--reveal-delay", `${ms}ms`);
           el.dataset.reveal = "enter";
@@ -78,9 +82,12 @@ export default function ScrollChoreography() {
             el.style.setProperty("--reveal-delay", `${Number(explicitDelay)}ms`);
           }
           el.dataset.reveal = "hidden";
+          hiddenNodes.add(el);
           io.observe(el);
         }
       });
+
+      parallaxNodes = Array.from(contentRoot.querySelectorAll<HTMLElement>("[data-parallax]"));
 
       if (pendingInView.length) {
         requestAnimationFrame(() => {
@@ -110,14 +117,40 @@ export default function ScrollChoreography() {
     });
     mo.observe(contentRoot, { childList: true, subtree: true });
 
-    // Damped rAF loop for scroll progress hairline, hero depth, and miniature parallax
+    // Damped rAF loop for scroll progress hairline and miniature parallax (zero per-frame querySelectorAll)
     let rafId = 0;
     let running = false;
     let currentProgress = 0;
-    let currentHeroDepth = 0;
     const parallaxState = new WeakMap<HTMLElement, number>();
 
+    // O(remaining hidden) bounding-rect sweep so fast Chrome trackpad scrolling never skips an IO reveal
+    const sweepReveals = () => {
+      if (hiddenNodes.size === 0) return;
+      const thresholdY = window.innerHeight * 0.94;
+      let batchIndex = 0;
+      for (const el of hiddenNodes) {
+        if (revealed.has(el)) {
+          hiddenNodes.delete(el);
+          continue;
+        }
+        const rect = el.getBoundingClientRect();
+        if (rect.top < thresholdY && rect.bottom > -40) {
+          revealed.add(el);
+          hiddenNodes.delete(el);
+          io.unobserve(el);
+          if (!el.style.getPropertyValue("--reveal-delay")) {
+            const explicitDelay = el.dataset.delay;
+            const ms = explicitDelay ? Number(explicitDelay) : Math.min(batchIndex * 60, 320);
+            el.style.setProperty("--reveal-delay", `${ms}ms`);
+          }
+          el.dataset.reveal = "visible";
+          batchIndex++;
+        }
+      }
+    };
+
     const tick = () => {
+      sweepReveals();
       const doc = document.documentElement;
       const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
       const scrollable = doc.scrollHeight > window.innerHeight + 60;
@@ -132,22 +165,12 @@ export default function ScrollChoreography() {
 
       let stillMoving = Math.abs(targetProgress - currentProgress) >= 0.0006;
 
-      // Subtle spatial depth on homepage 3D folio as user scrolls down to below-the-fold editorial content
-      const heroFrame = document.querySelector<HTMLElement>(".home-hero-frame");
-      if (heroFrame && window.innerWidth > 900) {
-        const targetHero = Math.min(1, Math.max(0, window.scrollY / Math.max(520, window.innerHeight * 0.85)));
-        currentHeroDepth += (targetHero - currentHeroDepth) * 0.16;
-        if (Math.abs(targetHero - currentHeroDepth) < 0.0008) currentHeroDepth = targetHero;
-        heroFrame.style.setProperty("--hero-depth", currentHeroDepth.toFixed(4));
-        if (Math.abs(targetHero - currentHeroDepth) >= 0.0008) stillMoving = true;
-      }
-
       // Smooth damped parallax on architectural miniature artwork
       const vh = window.innerHeight;
-      const parallaxNodes = contentRoot.querySelectorAll<HTMLElement>("[data-parallax]");
-      parallaxNodes.forEach((el) => {
+      for (let i = 0; i < parallaxNodes.length; i++) {
+        const el = parallaxNodes[i];
         const rect = el.getBoundingClientRect();
-        if (rect.bottom < -120 || rect.top > vh + 120) return;
+        if (rect.bottom < -120 || rect.top > vh + 120) continue;
         const speed = Number(el.dataset.parallax) || 14;
         const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / (vh * 0.65);
         const clamped = Math.max(-1, Math.min(1, centerOffset));
@@ -159,7 +182,7 @@ export default function ScrollChoreography() {
         parallaxState.set(el, finalY);
         el.style.setProperty("--py", `${finalY.toFixed(2)}px`);
         if (!settled) stillMoving = true;
-      });
+      }
 
       if (stillMoving) {
         rafId = requestAnimationFrame(tick);

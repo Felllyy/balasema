@@ -130,6 +130,14 @@ function Scene({
   const desiredDusk = useRef(atmosphere === "senja" ? 1 : 0);
   const hoverColors = useRef<Partial<Record<BuildingId, MeshStandardMaterial>>>({});
   const pointerOn = useRef<BuildingId | undefined>(undefined);
+  const isDragging = useRef(false);
+  const lastPointerCheck = useRef(0);
+  const materialDirty = useRef(true);
+  const lastShadowDusk = useRef(atmosphere === "senja" ? 1 : 0);
+  const slowFrames = useRef(0);
+  const slowAccum = useRef(0);
+  const pinVisCache = useRef<Record<string, string>>({});
+  const pinRecedeCache = useRef<Record<string, string>>({});
   const projected = useMemo(() => new Vector3(), []);
   const projectionDirty = useRef(true);
   const compassHost = useRef<HTMLElement | null>(null);
@@ -146,8 +154,14 @@ function Scene({
 
   useEffect(() => {
     desiredDusk.current = atmosphere === "senja" ? 1 : 0;
+    materialDirty.current = true;
     invalidate();
   }, [atmosphere, invalidate]);
+
+  useEffect(() => {
+    materialDirty.current = true;
+    invalidate();
+  }, [selectedId, isAdminScoped, managedBuildingIds, invalidate]);
 
   useEffect(() => {
     const { gl, scene: rootScene } = getRenderer();
@@ -218,7 +232,15 @@ function Scene({
     orbit.minZoom = .78; orbit.maxZoom = 2.9;
     orbit.maxTargetRadius = 18; orbit.cursor.copy(explorePoint);
     orbit.screenSpacePanning = false;
-    orbit.addEventListener("start", () => { inFlight.current = false; });
+    orbit.addEventListener("start", () => {
+      inFlight.current = false;
+      isDragging.current = true;
+      gl.domElement.style.cursor = "grabbing";
+    });
+    orbit.addEventListener("end", () => {
+      isDragging.current = false;
+      gl.domElement.style.cursor = pointerOn.current ? "pointer" : "grab";
+    });
     orbit.addEventListener("change", () => { projectionDirty.current = true; invalidate(); });
     controls.current = orbit;
     return () => {
@@ -294,31 +316,41 @@ function Scene({
   useEffect(() => {
     const el = getRenderer().gl.domElement;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let visible = true, timer: ReturnType<typeof setInterval> | undefined;
-    const update = () => {
+    const sync = () => {
       reduced.current = media.matches;
-      if (timer !== undefined) clearInterval(timer);
-      timer = undefined;
-      if (visible && !document.hidden && !media.matches) timer = setInterval(invalidate, compact ? 1000 / 24 : 1000 / 30);
       invalidate();
     };
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); });
-    observer.observe(el); update();
+    sync();
     const lost = (event: Event) => { event.preventDefault(); onFailure(); };
-    media.addEventListener("change", update); document.addEventListener("visibilitychange", update);
+    media.addEventListener("change", sync);
     el.addEventListener("webglcontextlost", lost);
     return () => {
-      observer.disconnect(); clearInterval(timer);
-      media.removeEventListener("change", update); document.removeEventListener("visibilitychange", update);
-      el.removeEventListener("webglcontextlost", lost); el.style.cursor = "";
+      media.removeEventListener("change", sync);
+      el.removeEventListener("webglcontextlost", lost);
+      el.style.cursor = "";
     };
-  }, [compact, getRenderer, invalidate, onFailure]);
+  }, [getRenderer, invalidate, onFailure]);
 
   useFrame(({ camera: frameCamera, gl }, delta) => {
     const camera = frameCamera as OrthographicCamera;
     const orbit = controls.current;
     if (!orbit) return;
-    const dt = Math.min(delta, .06);
+    // Runtime FPS watchdog: if Chrome still runs software/throttled WebGL (< ~9 FPS over 45 frames),
+    // smoothly hand over to the 60fps interactive 2D village rather than lagging.
+    if (painted.current && !document.hidden && delta < 0.8) {
+      if (delta > 0.11) {
+        slowFrames.current += 1;
+        slowAccum.current += delta;
+        if (slowFrames.current >= 45 && slowAccum.current / slowFrames.current > 0.115) {
+          onFailure();
+          return;
+        }
+      } else {
+        slowFrames.current = 0;
+        slowAccum.current = 0;
+      }
+    }
+    const dt = Math.min(delta, .05);
     if (inFlight.current) {
       projectionDirty.current = true;
       const mix = reduced.current ? 1 : 1 - Math.exp(-6.6 * dt);
@@ -346,8 +378,13 @@ function Scene({
         sunLight.current.position.copy(daySunPos).lerp(duskSunPos, d);
         sunLight.current.color.copy(daySunColor).lerp(duskSunColor, d);
         sunLight.current.intensity = MathUtils.lerp(2.76, 3.05, d);
-        gl.shadowMap.needsUpdate = true;
+        // Throttle shadow-map rebake during twilight fade (saves 4x GPU shadow passes)
+        if (Math.abs(d - lastShadowDusk.current) >= 0.08 || d === desiredDusk.current) {
+          lastShadowDusk.current = d;
+          gl.shadowMap.needsUpdate = true;
+        }
       }
+      materialDirty.current = true;
       if (rimLight.current) {
         rimLight.current.color.copy(dayRimColor).lerp(duskRimColor, d);
         rimLight.current.intensity = MathUtils.lerp(.32, .52, d);
@@ -359,16 +396,22 @@ function Scene({
       gl.toneMappingExposure = MathUtils.lerp(1.03, .97, d);
     }
 
-    orbit.update(dt); camera.updateMatrixWorld();
+    const orbitChanged = orbit.update(dt);
+    if (orbitChanged) {
+      projectionDirty.current = true;
+      invalidate();
+    }
+    camera.updateMatrixWorld();
     if (!scene) return;
     if (!reduced.current) time.current += dt;
     if (!reduced.current || !painted.current) animateVillage(animated.current, time.current);
 
     const hasFocus = Boolean(selectedId);
+    const updatePins = projectionDirty.current;
+    const updateMats = materialDirty.current || !painted.current;
     for (let index = 0; index < locationIds.length; index++) {
       const id = locationIds[index], pin = pins.current[id];
-      if (!pin) continue;
-      if (projectionDirty.current) {
+      if (pin && updatePins) {
         projected.copy(anchors[index]).project(camera);
         const x = (.5 + projected.x * .5) * size.width, y = (.5 - projected.y * .5) * size.height;
         pin.style.setProperty("--live-x", x.toFixed(1) + "px");
@@ -381,35 +424,46 @@ function Scene({
           (x > size.width - 80 && y < 120) ||
           (x > size.width - 230 && y > size.height - 76)
         );
-        pin.setAttribute("data-visible", String(inBounds && !hitsHud));
-        pin.setAttribute("data-receded", String(hasFocus && id !== selectedId));
+        const visStr = String(inBounds && !hitsHud);
+        const recStr = String(hasFocus && id !== selectedId);
+        if (pinVisCache.current[id] !== visStr) {
+          pinVisCache.current[id] = visStr;
+          pin.setAttribute("data-visible", visStr);
+        }
+        if (pinRecedeCache.current[id] !== recStr) {
+          pinRecedeCache.current[id] = recStr;
+          pin.setAttribute("data-receded", recStr);
+        }
       }
-      const material = hoverColors.current[id];
-      if (material) {
-        const isHovered = id === pointerOn.current;
-        const isSelected = id === selectedId;
-        const isOwnAuthorized = managedBuildingIds.includes(id);
-        const isLockedBuilding = isAdminScoped && !isOwnAuthorized;
-        const warmBase = duskMix.current * .045;
+      if (updateMats) {
+        const material = hoverColors.current[id];
+        if (material) {
+          const isHovered = id === pointerOn.current;
+          const isSelected = id === selectedId;
+          const isOwnAuthorized = managedBuildingIds.includes(id);
+          const isLockedBuilding = isAdminScoped && !isOwnAuthorized;
+          const warmBase = duskMix.current * .045;
 
-        if (isLockedBuilding) {
-          material.color.copy(lockedBuildingTint);
-          material.roughness = .94;
-          material.emissive.copy(hoverEmissive).lerp(duskEmissive, duskMix.current);
-          material.emissiveIntensity = isSelected ? .035 : isHovered ? .05 : 0;
-        } else if (isOwnAuthorized) {
-          material.color.copy(fullBuildingTint);
-          material.roughness = .78;
-          material.emissive.copy(authorizedEmissive).lerp(hoverEmissive, isHovered ? .55 : .22);
-          material.emissiveIntensity = isHovered ? .16 + warmBase : isSelected ? .10 + warmBase : .06 + warmBase;
-        } else {
-          material.color.copy(fullBuildingTint);
-          material.roughness = .80;
-          material.emissive.copy(hoverEmissive).lerp(duskEmissive, duskMix.current);
-          material.emissiveIntensity = isHovered ? .13 + warmBase : isSelected ? .055 + warmBase : warmBase;
+          if (isLockedBuilding) {
+            material.color.copy(lockedBuildingTint);
+            material.roughness = .94;
+            material.emissive.copy(hoverEmissive).lerp(duskEmissive, duskMix.current);
+            material.emissiveIntensity = isSelected ? .035 : isHovered ? .05 : 0;
+          } else if (isOwnAuthorized) {
+            material.color.copy(fullBuildingTint);
+            material.roughness = .78;
+            material.emissive.copy(authorizedEmissive).lerp(hoverEmissive, isHovered ? .55 : .22);
+            material.emissiveIntensity = isHovered ? .16 + warmBase : isSelected ? .10 + warmBase : .06 + warmBase;
+          } else {
+            material.color.copy(fullBuildingTint);
+            material.roughness = .80;
+            material.emissive.copy(hoverEmissive).lerp(duskEmissive, duskMix.current);
+            material.emissiveIntensity = isHovered ? .13 + warmBase : isSelected ? .055 + warmBase : warmBase;
+          }
         }
       }
     }
+    if (updateMats) materialDirty.current = false;
     if (projectionDirty.current) {
       const basis = camera.matrixWorld.elements;
       const bearing = Math.atan2(-basis[2], -basis[6]);
@@ -420,18 +474,26 @@ function Scene({
   });
 
   function pointerMove(event: ThreeEvent<PointerEvent>) {
+    if (isDragging.current) return;
+    const now = performance.now();
+    if (now - lastPointerCheck.current < 32) return;
+    lastPointerCheck.current = now;
     const id = objectSite(event.object);
     event.stopPropagation();
-    pointerOn.current = id; getRenderer().gl.domElement.style.cursor = id ? "pointer" : "grab";
-    invalidate();
+    if (pointerOn.current !== id) {
+      pointerOn.current = id;
+      materialDirty.current = true;
+      getRenderer().gl.domElement.style.cursor = id ? "pointer" : "grab";
+      invalidate();
+    }
   }
 
   return <>
     <hemisphereLight ref={hemiLight} color="#fcf7ea" groundColor="#9ca68f" intensity={1.02} />
     <directionalLight ref={sunLight} position={[-16, 27, -11]} intensity={2.76} color="#fff0d0" castShadow
-      shadow-mapSize-width={compact ? 1024 : 2048} shadow-mapSize-height={compact ? 1024 : 2048}
+      shadow-mapSize-width={1024} shadow-mapSize-height={1024}
       shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={23} shadow-camera-bottom={-23}
-      shadow-intensity={.86} shadow-radius={2.8} shadow-camera-near={.1} shadow-camera-far={76} shadow-bias={-.00018} shadow-normalBias={.022} />
+      shadow-intensity={.86} shadow-radius={2.4} shadow-camera-near={.1} shadow-camera-far={76} shadow-bias={-.00022} shadow-normalBias={.026} />
     <directionalLight ref={rimLight} position={[18, 16, 14]} intensity={.32} color="#f2e7d2" />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -.937, 0]} receiveShadow raycast={() => {}}>
       <planeGeometry args={[140, 140]} />
@@ -441,7 +503,14 @@ function Scene({
       <primitive object={scene} onClick={(event: ThreeEvent<MouseEvent>) => {
         const id = objectSite(event.object);
         if (id && event.delta < 5) { event.stopPropagation(); onSelect(id); }
-      }} onPointerMove={pointerMove} onPointerOut={() => { pointerOn.current = undefined; getRenderer().gl.domElement.style.cursor = "grab"; invalidate(); }} />
+      }} onPointerMove={pointerMove} onPointerOut={() => {
+        if (pointerOn.current !== undefined) {
+          pointerOn.current = undefined;
+          materialDirty.current = true;
+          invalidate();
+        }
+        if (!isDragging.current) getRenderer().gl.domElement.style.cursor = "grab";
+      }} />
       <CloudShadows clock={time} dusk={duskMix} />
       <SelectionBeacon
         selected={selectedId}
@@ -459,15 +528,58 @@ function Scene({
 }
 
 export default function Interactive(props: Props) {
-  return <Canvas orthographic frameloop="demand" dpr={[1, 1.65]}
-    camera={{ position: [13, 23, 30.5], near: .1, far: 190 }}
-    gl={{ alpha: true, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false }}
-    shadows={{ type: PCFShadowMap, autoUpdate: false, needsUpdate: true }}
-    onCreated={({ gl }) => {
-      gl.setClearColor(new Color("#efe9dc"), 0);
-      gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.03;
-      gl.domElement.style.cursor = "grab";
-      gl.domElement.setAttribute("aria-label", "Desa tiga dimensi, pilih lokasi melalui tombol pada peta");
-    }}
-  ><Scene {...props} /></Canvas>;
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [liveLoop, setLiveLoop] = useState(true);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = true;
+    const sync = () => setLiveLoop(visible && !document.hidden && !media.matches);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(el);
+    sync();
+    media.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  return (
+    <div ref={hostRef} style={{ width: "100%", height: "100%" }}>
+      <Canvas
+        orthographic
+        frameloop={liveLoop ? "always" : "demand"}
+        dpr={[1, 1.35]}
+        camera={{ position: [13, 23, 30.5], near: .1, far: 190 }}
+        gl={{
+          alpha: true,
+          antialias: true,
+          powerPreference: "default",
+          failIfMajorPerformanceCaveat: true,
+          preserveDrawingBuffer: false,
+        }}
+        shadows={{ type: PCFShadowMap, autoUpdate: false, needsUpdate: true }}
+        onCreated={({ gl }) => {
+          gl.setClearColor(new Color("#efe9dc"), 0);
+          gl.toneMapping = ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.03;
+          gl.domElement.style.cursor = "grab";
+          gl.domElement.setAttribute("aria-label", "Desa tiga dimensi, pilih lokasi melalui tombol pada peta");
+        }}
+      >
+        <Scene {...props} />
+      </Canvas>
+    </div>
+  );
 }

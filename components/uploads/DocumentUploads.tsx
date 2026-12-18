@@ -23,6 +23,7 @@ export default function DocumentUploads({
   files,
   onFilesChange,
   previous,
+  compact = false,
   demo,
   disabled,
   missing = [],
@@ -33,6 +34,7 @@ export default function DocumentUploads({
   onFilesChange: (files: UploadedFileInfo[]) => void;
   /** Diisi saat revisi: berkas yang sudah ada di permohonan. */
   previous?: PreviousDocument[];
+  compact?: boolean;
   demo: boolean;
   disabled?: boolean;
   missing?: string[];
@@ -100,7 +102,7 @@ export default function DocumentUploads({
                     Berkas sebelumnya: {old.fileName}
                     {old.reviewNote && <em>Catatan petugas: {old.reviewNote}</em>}
                   </span>
-                ) : (
+                ) : compact ? null : (
                   <span>{doc.description}</span>
                 )}
                 {isMissing && <span className={styles.missing}>Berkas ini belum diunggah.</span>}

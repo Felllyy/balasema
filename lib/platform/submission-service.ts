@@ -157,7 +157,7 @@ export function resubmitCitizenApplication(
   noteInput: unknown,
   files: SubmittedFile[],
 ) {
-  const note = cleanText(noteInput, 5, 2000, "Tuliskan penjelasan perbaikan revisi (5–2.000 karakter).");
+  const note = cleanText(noteInput, 5, 2000, "Tuliskan penjelasan perbaikan revisi (5 sampai 2.000 karakter).");
   validateFiles(files);
   const obsolete: string[] = [];
 

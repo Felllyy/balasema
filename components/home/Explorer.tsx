@@ -22,7 +22,6 @@ export default function Explorer(props: Parameters<typeof useExplorer>[0]) {
     showMap,
     setShowMap,
     expanded,
-    mode,
     atmosphere,
     command,
     hero,
@@ -37,11 +36,11 @@ export default function Explorer(props: Parameters<typeof useExplorer>[0]) {
     <section
       className={"explorer" + (expanded ? " is-expanded" : "") + (item ? " has-selection" : "")}
       data-state={interactionState}
-      data-atmosphere={mode === "3d" ? atmosphere : "siang"}
+      data-atmosphere={atmosphere}
       data-user-role={auth?.role ?? "guest"}
       data-user-institution={auth?.institutionId ?? ""}
       ref={hero}
-      aria-label="Jelajahi desa Civitown"
+      aria-label="Jelajahi desa Balesema"
       id="desa"
     >
       <div className="explorer-stage">

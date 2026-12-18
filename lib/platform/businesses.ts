@@ -36,13 +36,13 @@ export function saveBusiness(
     nibNumber?: unknown;
   },
 ): BusinessRecord {
-  const name = cleanText(input.name, 2, 100, "Nama usaha wajib diisi (2–100 karakter).");
+  const name = cleanText(input.name, 2, 100, "Nama usaha wajib diisi (2 sampai 100 karakter).");
   const category = cleanText(input.category, 2, 80, "Pilih kategori bidang usaha.");
   const kbliCode = cleanText(input.kbliCode, 1, 20, "Masukkan kode KBLI 5 angka, contoh: 10792.");
   if (!/^\d{5}$/.test(kbliCode)) {
     throw new PlatformInputError("Kode KBLI terdiri dari 5 angka, contoh: 10792.");
   }
-  const kbliTitle = cleanText(input.kbliTitle, 3, 140, "Masukkan uraian bidang KBLI (3–140 karakter).");
+  const kbliTitle = cleanText(input.kbliTitle, 3, 140, "Masukkan uraian bidang KBLI (3 sampai 140 karakter).");
   const risk = String(input.riskLevel || "rendah") as RiskLevel;
   if (!["rendah", "menengah_rendah", "menengah_tinggi", "tinggi"].includes(risk)) {
     throw new PlatformInputError("Pilih klasifikasi risiko usaha yang valid.");
@@ -51,13 +51,13 @@ export function saveBusiness(
   if (!["mikro", "kecil", "menengah"].includes(scale)) {
     throw new PlatformInputError("Pilih skala usaha yang valid.");
   }
-  const address = cleanText(input.address, 5, 220, "Masukkan alamat lokasi usaha (5–220 karakter).");
+  const address = cleanText(input.address, 5, 220, "Masukkan alamat lokasi usaha (5 sampai 220 karakter).");
   const district = typeof input.district === "string" ? input.district.trim().slice(0, 80) : "";
   const description = cleanText(
     input.description,
     10,
     1200,
-    "Tuliskan deskripsi kegiatan usaha (10–1.200 karakter).",
+    "Tuliskan deskripsi kegiatan usaha (10 sampai 1.200 karakter).",
   );
   const nibNumber = typeof input.nibNumber === "string" ? input.nibNumber.replace(/[\s.-]/g, "") : "";
   if (nibNumber && !/^\d{13}$/.test(nibNumber)) {

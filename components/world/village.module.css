@@ -1,12 +1,38 @@
 .stage { position: absolute; inset: 0; overflow: hidden; isolation: isolate; container-type: size; }
-.poster,.live,.labels { position: absolute; inset: 0; }
+.posterWorld,.poster,.live,.labels { position: absolute; inset: 0; }
+.posterWorld {
+  pointer-events: none;
+  z-index: 2;
+  transform-origin: center center;
+  transform: translate3d(var(--world-tx, 0px), var(--world-ty, 0px), 0) scale(var(--world-scale, 1));
+  transition: transform .72s cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+}
+.stage[data-scene-state="2d"] .posterWorld {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.stage[data-scene-state="2d"][data-dragging="true"] .posterWorld {
+  cursor: grabbing;
+  transition: none;
+}
+.stage[data-scene-state="3d"] .posterWorld {
+  transform: none;
+  transition: none;
+  will-change: auto;
+}
 .poster {
   background: url("/world/overview.webp") center / contain no-repeat;
   pointer-events: none;
   opacity: 1;
-  transition: opacity .45s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .45s;
+  transition: opacity .45s cubic-bezier(.22, 1, .36, 1), filter .65s ease, visibility 0s linear .45s;
+}
+.stage[data-scene-state="2d"][data-atmosphere="senja"] .poster {
+  filter: sepia(.24) saturate(1.16) brightness(.92) hue-rotate(-8deg);
 }
 .live {
+  z-index: 1;
   opacity: 0;
   transition: opacity .45s cubic-bezier(.22, 1, .36, 1);
 }
@@ -19,7 +45,8 @@
   position: absolute; appearance: none; cursor: pointer; pointer-events: auto; user-select: none;
   display: inline-flex; gap: 6px; align-items: center; height: 29px; padding: 3px 10px 3px 4px;
   left: calc(50% + var(--poster-x) * var(--map-width)); top: calc(50% + var(--poster-y) * var(--map-height));
-  transform: translate(-50%, calc(-100% - 9px));
+  transform-origin: center bottom;
+  transform: translate(-50%, calc(-100% - 9px)) scale(var(--inv-scale, 1));
   white-space: nowrap; color: #202823; font-family: inherit; font-size: 12px; line-height: 1; font-weight: 640;
   background: rgba(255, 255, 255, .95);
   border: 1px solid rgba(233, 228, 215, .95);
@@ -126,10 +153,20 @@
 }
 /* Pin lain mundur lewat latar dan bayangan, bukan opasitas, agar tulisannya tetap terbaca. */
 .pin[data-receded="true"] { background: rgba(255, 255, 255, .8); box-shadow: 0 2px 6px rgba(32, 28, 21, .08); }
-.pin:hover,.pin:focus-visible { z-index: 3; opacity: 1; background: var(--action); border-color: var(--brand-forest-deep); color: var(--surface); transform: translate(-50%, calc(-100% - 11px)); box-shadow: 0 10px 24px rgba(22, 32, 26, .28); }
+.pin:hover,.pin:focus-visible { z-index: 3; opacity: 1; background: var(--action); border-color: var(--brand-forest-deep); color: var(--surface); transform: translate(-50%, calc(-100% - 11px)) scale(var(--inv-scale, 1)); box-shadow: 0 10px 24px rgba(22, 32, 26, .28); }
 .pin[aria-pressed="true"] { z-index: 4; opacity: 1; background: var(--action); border-color: var(--brand-forest-deep); color: var(--surface); box-shadow: 0 10px 24px rgba(22, 32, 26, .28), 0 0 0 3.5px rgba(255, 255, 255, .85); }
 .pin:focus-visible { outline: 3px solid #a57042; outline-offset: 3px; }
-.stage[data-scene-state="3d"] .pin { left: var(--live-x); top: var(--live-y); }
+.stage[data-scene-state="3d"] .pin {
+  left: 0;
+  top: 0;
+  transform: translate3d(var(--live-x, -200px), var(--live-y, -200px), 0) translate(-50%, calc(-100% - 9px));
+  will-change: transform;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .2s ease;
+}
+.stage[data-scene-state="3d"] .pin:hover,
+.stage[data-scene-state="3d"] .pin:focus-visible {
+  transform: translate3d(var(--live-x, -200px), var(--live-y, -200px), 0) translate(-50%, calc(-100% - 11px));
+}
 .stage[data-scene-state="3d"] .pin[data-visible="false"] { opacity: 0; pointer-events: none; visibility: hidden; }
 @container (max-width: 860px) {
   .pin { height: 27px; padding: 3px; border-radius: 7px; }
@@ -157,6 +194,6 @@
   .pin { --map-width: min(100cqw, 118.3024cqh); --map-height: min(84.5291cqw, 100cqh); left: calc(50% + var(--compact-x) * var(--map-width)); top: calc(50% + var(--compact-y) * var(--map-height)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .poster, .live, .pin { transition: none; }
-  .pin:hover, .pin:focus-visible { transform: translate(-50%, calc(-100% - 9px)); }
+  .posterWorld, .poster, .live, .pin { transition: none; }
+  .pin:hover, .pin:focus-visible { transform: translate(-50%, calc(-100% - 9px)) scale(var(--inv-scale, 1)); }
 }

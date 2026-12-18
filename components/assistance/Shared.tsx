@@ -21,6 +21,6 @@ export function Steps() {
       <li><MessageSquare size={18}/><div><strong>Diskusi dengan petugas</strong><span>Baca balasan dan lengkapi informasi jika diperlukan.</span></div></li>
       <li><Check size={18}/><div><strong>Pantau penyelesaian</strong><span>Periksa status dan buka kembali riwayat diskusi kapan saja.</span></div></li>
     </ol>
-    <div className={styles.scope}><CornerDownRight size={15}/><p>Pendampingan dilakukan di CIVITOWN. Untuk penerbitan izin, gunakan portal pemerintah yang tercantum di panduan.</p></div>
+    <div className={styles.scope}><CornerDownRight size={15}/><p>Pendampingan dilakukan di BALESEMA. Untuk penerbitan izin, gunakan portal pemerintah yang tercantum di panduan.</p></div>
   </aside>;
 }

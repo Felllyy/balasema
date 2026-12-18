@@ -34,7 +34,7 @@ async function seedLocalPlatform() {
     await provisionSuperAdmin(
       "superadmin",
       demoPassword("CIVITOWN_SUPER_ADMIN_PASSWORD", "SuperAdminCivitown2026!"),
-      "Koordinator Utama CIVITOWN",
+      "Koordinator Utama BALESEMA",
       "Super Administrator Lintas Instansi",
     );
   }
@@ -84,7 +84,7 @@ async function seedLocalPlatform() {
       kbliTitle: "Industri Pengolahan Kopi & Teh",
       riskLevel: "menengah_rendah",
       scale: "mikro",
-      address: "Jl. Kenanga No. 14, Desa Civitown",
+      address: "Jl. Kenanga No. 14, Desa Balesema, Semarang",
       district: "Kecamatan Tengah",
       description:
         "Usaha sangrai biji kopi robusta dan arabika kemasan rumah tangga untuk pasar lokal dan daring.",
@@ -98,7 +98,7 @@ async function seedLocalPlatform() {
       kbliTitle: "Industri Kue Basah & Makanan Ringan",
       riskLevel: "rendah",
       scale: "mikro",
-      address: "Jl. Melati No. 8, Desa Civitown",
+      address: "Jl. Melati No. 8, Desa Balesema, Semarang",
       district: "Kecamatan Timur",
       description: "Produksi keripik pisang dan singkong aneka rasa skala pangan industri rumah tangga.",
       nibNumber: "8120114291099",

@@ -75,7 +75,7 @@ export function roleBadgeLabel(auth: AuthIdentity): string {
     case "admin_instansi":
       return auth.institutionShortName ? `Admin ${auth.institutionShortName}` : "Admin Instansi";
     case "petugas":
-      return "Petugas CIVITOWN";
+      return "Petugas BALESEMA";
     case "warga":
     default:
       return "Pelaku UMKM";

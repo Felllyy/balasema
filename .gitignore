@@ -11,3 +11,5 @@ playwright-report/
 /.civitown/
 __pycache__/
 *.pyc
+balesema-demo-hd.mp4
+*.mp4

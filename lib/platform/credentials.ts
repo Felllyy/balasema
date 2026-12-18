@@ -10,7 +10,7 @@ export const adminSessionMaxAge = 60 * 60 * 12;
 
 export async function hashPassword(password: string) {
   if (password.length < 10 || password.length > 128) {
-    throw new PlatformInputError("Gunakan kata sandi sepanjang 10–128 karakter.");
+    throw new PlatformInputError("Gunakan kata sandi sepanjang 10 sampai 128 karakter.");
   }
   const salt = randomBytes(16).toString("hex");
   const key = (await passwordKey(password, salt, 64)) as Buffer;

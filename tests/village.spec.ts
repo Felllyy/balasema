@@ -46,7 +46,7 @@ test("seven labelled camera targets connect to their own service guides", async 
     const initial = await pin.boundingBox();
     await pin.click();
     await expect(page).toHaveURL(new RegExp("lokasi=" + id));
-    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(page.locator("[data-building-panel]").getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(pin).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => {
       const box = await pin.boundingBox();
@@ -96,6 +96,11 @@ test("seven labelled camera targets connect to their own service guides", async 
 });
 
 test("illustrated map, deep links, zoom-free navigation and search", async ({ page }) => {
+  const failures: string[] = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") failures.push(message.text());
+  });
   await blockGraphics(page);
   await signInCitizen(page);
   await expect(page.locator("[data-scene-state]")).toHaveAttribute("data-scene-state", "2d");
@@ -104,6 +109,29 @@ test("illustrated map, deep links, zoom-free navigation and search", async ({ pa
   await expect(page.locator("#desa")).toHaveAttribute("data-state", "explore");
   await page.locator(".location-choice").filter({ hasText: "Paviliun Halal" }).click();
   await expect(page.locator("#desa")).toHaveAttribute("data-state", "focus");
+  // Verify smooth 2D focus zoom & twilight atmosphere even when WebGL is disabled in Chrome.
+  await expect
+    .poll(async () =>
+      page.locator("[data-scene-state='2d']").evaluate((el) => Number(el.style.getPropertyValue("--world-scale"))),
+    )
+    .toBeGreaterThan(1.3);
+  await page.getByRole("button", { name: "Ubah suasana ke senja" }).click();
+  await expect(page.locator("#desa")).toHaveAttribute("data-atmosphere", "senja");
+  await page.getByRole("button", { name: "Ubah suasana ke siang" }).click();
+  await expect(page.locator("#desa")).toHaveAttribute("data-atmosphere", "siang");
+  // Verify #cerita-desa 2D cinematic Apple-style scroll zoom, roof markers & leader line without WebGL.
+  await page.locator("#cerita-perizinan").scrollIntoViewIfNeeded();
+  await expect(page.locator("#cerita-desa")).toHaveAttribute("data-markers-ready", "true");
+  await expect(page.locator("#cerita-desa svg[data-visible='true']")).toBeVisible();
+  await expect
+    .poll(async () =>
+      page.locator("#cerita-desa").evaluate((el) => {
+        const stage = el.querySelector<HTMLElement>("[aria-hidden='true']");
+        return Number(stage?.style.getPropertyValue("--p-scale") || 0);
+      }),
+    )
+    .toBeGreaterThan(1.5);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Buka panduan", exact: true }).click();
   await expect(page).toHaveURL(/\/layanan\/halal$/);
   await page.getByRole("button", { name: "Cari layanan", exact: true }).click();
@@ -113,12 +141,13 @@ test("illustrated map, deep links, zoom-free navigation and search", async ({ pa
   await expect(page).toHaveURL(/\/layanan\/perizinan$/);
   await page.goto("/?lokasi=pangan");
   await expect(page.locator("#desa")).toHaveAttribute("data-state", "focus");
-  await expect(page.getByRole("heading", { name: "Layanan Pangan", exact: true })).toBeVisible();
+  await expect(page.locator("[data-building-panel]").getByRole("heading", { name: "Layanan Pangan", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Tutup informasi bangunan" }).click();
   await expect(page).not.toHaveURL(/lokasi=/);
   await expect(page.locator("#desa")).toHaveAttribute("data-state", "explore");
   await page.getByRole("button", { name: "Ringkasan Beranda" }).click();
   await expect(page.locator("#desa")).toHaveAttribute("data-state", "showcase");
+  expect(failures).toEqual([]);
 });
 
 test("each directory card has its own building artwork and map destination", async ({ page }) => {
@@ -126,9 +155,13 @@ test("each directory card has its own building artwork and map destination", asy
   await page.goto("/layanan");
   for (const [id, name] of Object.entries(buildings)) {
     const card = page.locator(`[data-service="${id}"]`);
+    const title = await card.locator("h2").textContent();
+    if (!title) throw new Error("Judul layanan kosong");
+    await page.getByRole("region",{name:"Daftar layanan"}).getByRole("button",{name:title,exact:true}).click();
     await expect(card.locator("img")).toHaveAttribute("src", new RegExp(encodeURIComponent("/world/" + id + ".webp")));
     await expect(card.getByRole("link", {name: "Lihat " + name + " di desa"})).toHaveAttribute("href", "/?lokasi=" + id);
   }
+  await page.getByRole("button",{name:/Persetujuan Lingkungan/}).click();
   await page.locator('[data-service="lingkungan"]').getByRole("link", {name:"Lihat Rumah Lingkungan di desa"}).click();
   await expect(page).toHaveURL(/\/\?lokasi=lingkungan$/);
   await expect(page.locator('[data-building-panel="lingkungan"]')).toBeVisible();
@@ -195,4 +228,22 @@ test("the directory is searchable with JavaScript disabled", async ({ browser, b
   await page.getByRole("link", { name: /Buka panduan/ }).click();
   await expect(page).toHaveURL(/\/layanan\/pangan$/);
   await context.close();
+});
+
+test("directory supports keyboard and touch navigation on small screens", async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/layanan");
+  const region=page.getByRole("region",{name:"Daftar layanan"});
+  const next=region.getByRole("button",{name:"Berikutnya"});
+  await next.focus();
+  await next.press("ArrowRight");
+  await expect(region.getByRole("heading",{name:/Konsultasi/})).toBeVisible();
+  const windowArea=region.locator(".folio-window");
+  await windowArea.evaluate(area=>{
+    const touch=(clientX:number)=>new Touch({identifier:1,target:area,clientX,clientY:180});
+    area.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[touch(300)]}));
+    area.dispatchEvent(new TouchEvent("touchend",{bubbles:true,changedTouches:[touch(80)]}));
+  });
+  await expect(region.getByRole("heading",{name:/SPP-IRT/})).toBeVisible();
+  expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(390);
 });

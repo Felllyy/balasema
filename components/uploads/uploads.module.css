@@ -17,6 +17,27 @@
 .item + .item {
   border-top: 1px solid var(--line-soft);
 }
+@container (min-width: 860px) {
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    background: transparent;
+  }
+  .item {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control);
+    background: var(--bg);
+    padding: 16px 18px;
+  }
+  .item + .item {
+    border-top: 1px solid var(--border-subtle);
+  }
+  .item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
 .item[data-missing="true"] {
   box-shadow: inset 3px 0 0 #a53c24;
 }

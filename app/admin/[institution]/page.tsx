@@ -14,8 +14,10 @@ import {
 import {
   ArrowRight,
   ChevronRight,
+  ClipboardCheck,
   ClipboardList,
-  History,
+  Clock,
+  FileCheck2,
   Landmark,
   LogOut,
   MapPin,
@@ -104,7 +106,7 @@ export default async function InstitutionDashboardPage(
               : `${inst.code} · ${actor.admin.name} (${actor.admin.title})`}
           </span>
           <h1>Dasbor {inst.shortName}.</h1>
-          <p>{inst.name} — Verifikasi berkas, tindak lanjut lintas instansi, dan penerbitan dokumen resmi.</p>
+          <p>{inst.name}. Verifikasi berkas, tindak lanjut lintas instansi, dan penerbitan dokumen resmi.</p>
         </div>
         <div className={styles.heroActions}>
           <Link href={`/?lokasi=${inst.buildingId}`} className={styles.secondary}>
@@ -147,7 +149,11 @@ export default async function InstitutionDashboardPage(
             <h2>
               <ClipboardList size={19} /> Manajemen Permohonan ({data.applications.length})
             </h2>
-            <span style={{ fontSize: 12.5, color: "#52645a" }}>
+            <span
+              className={styles.queueBadge}
+              data-urgent={data.stats.documentsToReview > 0}
+            >
+              <FileCheck2 size={13} aria-hidden="true" />
               {data.stats.documentsToReview} berkas menunggu verifikasi
             </span>
           </div>
@@ -198,26 +204,24 @@ export default async function InstitutionDashboardPage(
                       <tr key={app.id}>
                         <td>
                           <div className={styles.mono}>{app.id}</div>
-                          <div
-                            style={{ fontSize: 12, color: "#5f7165", marginTop: 2, whiteSpace: "nowrap" }}
-                          >
+                          <div className={styles.cellMeta} style={{ whiteSpace: "nowrap" }}>
                             {formatDateTime(app.submittedAt)}
                           </div>
                           {!isAssignedHere && (
-                            <div style={{ fontSize: 12, color: "#4c6455", marginTop: 2 }}>
+                            <div className={styles.cellMeta}>
                               Di: {institutions[app.currentInstitutionId].shortName}
                             </div>
                           )}
                         </td>
                         <td>
-                          <div style={{ fontWeight: 650, color: "#183e31" }}>{app.ownerName}</div>
-                          <div style={{ fontSize: 12, color: "#52645a" }}>
+                          <div className={styles.cellTitle}>{app.ownerName}</div>
+                          <div className={styles.cellMeta}>
                             {app.businessName} · KBLI {app.kbliCode} ({riskLevelLabels[app.riskLevel]})
                           </div>
                         </td>
                         <td>
-                          <div style={{ fontWeight: 600 }}>{app.title}</div>
-                          <div style={{ fontSize: 12, color: "#52645a" }}>
+                          <div className={styles.cellTitle}>{app.title}</div>
+                          <div className={styles.cellMeta}>
                             {app.totalDocsCount} berkas ({app.pendingDocsCount} belum diverifikasi)
                           </div>
                         </td>
@@ -253,57 +257,76 @@ export default async function InstitutionDashboardPage(
 
         <aside>
           <section className={styles.cardMuted}>
-            <div className={styles.cardHeader}>
+            <div className={styles.cardHeader} style={{ marginBottom: 14 }}>
               <h2>
                 <Landmark size={18} /> Profil Instansi
               </h2>
             </div>
-            <dl className={styles.metaList}>
-              <div>
-                <dt>Instansi</dt>
-                <dd>{inst.name}</dd>
+
+            <div className={styles.asideProfileHead}>
+              <span
+                className={styles.asideAvatar}
+                style={{ backgroundColor: inst.color, color: "#ffffff", borderColor: "transparent" }}
+                aria-hidden="true"
+              >
+                <Landmark size={17} />
+              </span>
+              <div className={styles.asideProfileInfo}>
+                <strong>{inst.shortName}</strong>
+                <span>{inst.name}</span>
               </div>
+            </div>
+
+            <dl className={styles.metaGrid2}>
               <div>
                 <dt>Administrator Aktif</dt>
-                <dd>
-                  {actor.admin.name} (@{actor.admin.username})
-                </dd>
+                <dd>{actor.admin.name}</dd>
               </div>
               <div>
+                <dt>Akun Petugas</dt>
+                <dd className={styles.mono}>@{actor.admin.username}</dd>
+              </div>
+              <div className={styles.metaSpanFull}>
+                <dt>Jam Layanan</dt>
+                <dd style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <Clock size={13} aria-hidden="true" style={{ color: "var(--muted)", flexShrink: 0 }} />
+                  {inst.serviceHours}
+                </dd>
+              </div>
+              <div className={styles.metaSpanFull}>
                 <dt>Alamat & Kontak</dt>
                 <dd>
                   {inst.address} · {inst.phone}
                 </dd>
               </div>
-              <div>
-                <dt>Jam Layanan</dt>
-                <dd>{inst.serviceHours}</dd>
-              </div>
             </dl>
           </section>
 
-          <section className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2>
-                <History size={18} /> Riwayat Aktivitas Instansi
-              </h2>
+          <section className={`${styles.card} ${styles.notifWidget}`}>
+            <div className={styles.notifWidgetHead}>
+              <div className={styles.notifWidgetTitleWrap}>
+                <h2>Riwayat Aktivitas Instansi</h2>
+              </div>
             </div>
             {data.auditLogs.length ? (
-              <div className={styles.notifList}>
+              <ul className={`${styles.activityFeed} ${styles.scrollFeed}`}>
                 {data.auditLogs.slice(0, 10).map((log) => (
-                  <div key={log.id} className={styles.notifItem}>
-                    <div className={styles.notifHead}>
-                      <strong className={styles.notifTitle}>{auditActionLabel(log.action)}</strong>
-                      <time className={styles.notifTime}>{formatDateTime(log.createdAt)}</time>
+                  <li key={log.id} className={styles.activityRow}>
+                    <span className={styles.activityIcon} aria-hidden="true">
+                      <ClipboardCheck size={15} />
+                    </span>
+                    <div className={styles.activityContent}>
+                      <strong>{auditActionLabel(log.action)}</strong>
+                      <span>
+                        {log.actorName} · <code className={styles.mono}>{log.targetId}</code>
+                      </span>
+                      <time>{formatDateTime(log.createdAt)}</time>
                     </div>
-                    <p className={styles.notifBody}>
-                      {log.actorName} · <span className={styles.mono}>{log.targetId}</span>
-                    </p>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
-              <p className={styles.lead} style={{ marginBottom: 0 }}>
+              <p className={styles.lead} style={{ padding: "8px 20px 18px", marginBottom: 0 }}>
                 Belum ada catatan aktivitas.
               </p>
             )}

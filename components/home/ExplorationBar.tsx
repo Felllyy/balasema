@@ -41,7 +41,7 @@ export default function ExplorationBar({ state }: { state: ExplorerState }) {
     <div className="explore-bar">
       <div className="map-address">
         <MapPin size={14} />
-        <strong>Desa Civitown</strong>
+        <strong>Desa Balesema</strong>
         <span className="tiny-divider" />
         {item ? (
           <span className="map-active-loc">
@@ -77,14 +77,16 @@ export default function ExplorationBar({ state }: { state: ExplorerState }) {
         <span className="interaction-tip">
           {mode === "3d" ? <Hand size={13} /> : <Check size={13} />}{" "}
           {isAdminScoped
-            ? "Seret untuk memutar · Gedung Anda disorot"
+            ? mode === "2d"
+              ? "Mode 2D (WebGL nonaktif) · Seret untuk geser"
+              : "Seret untuk memutar · Gedung Anda disorot"
             : mode === "3d"
               ? "Seret untuk memutar · Klik bangunan"
-              : "Pilih bangunan untuk melihat layanan"}
+              : "Mode 2D (WebGL nonaktif) · Seret untuk geser · Klik bangunan"}
         </span>
 
         <div className="map-tools">
-          {mode === "3d" && (
+          {mode !== null && (
             <>
               <button
                 type="button"

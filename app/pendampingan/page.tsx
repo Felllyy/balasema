@@ -73,7 +73,7 @@ export default async function AssistancePage(props: Parameters<typeof loadAssist
           <h1>Ruang pendampingan warga</h1>
           <p>
             Anda masuk sebagai {auth.name} ({roleBadgeLabel(auth)}). Ruang konsultasi pendampingan
-            diperuntukkan bagi masyarakat/UMKM dan petugas pendampingan CIVITOWN.
+            diperuntukkan bagi masyarakat/UMKM dan petugas pendampingan BALESEMA.
           </p>
         </header>
         <section className={styles.card}>
@@ -99,13 +99,13 @@ export default async function AssistancePage(props: Parameters<typeof loadAssist
       <Breadcrumb current="Pendampingan" />
       <header className={styles.intro} data-animate="mask" data-delay="0">
         <span className={styles.eyebrow}>
-          <MessagesSquare size={15} /> Pendampingan CIVITOWN
+          <MessagesSquare size={15} /> Pendampingan BALESEMA
         </span>
         <h1>{staff ? "Meja petugas" : "Ruang pendampingan"}</h1>
         <p>
           {staff
             ? "Tinjau permohonan warga, jawab pertanyaan, dan perbarui status pendampingan."
-            : "Butuh arahan untuk legalitas usaha? Ceritakan kebutuhan Anda dan ikuti tanggapan petugas CIVITOWN."}
+            : "Butuh arahan untuk legalitas usaha? Ceritakan kebutuhan Anda dan ikuti tanggapan petugas BALESEMA."}
         </p>
       </header>
       {staff ? (

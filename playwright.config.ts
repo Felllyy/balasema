@@ -20,7 +20,12 @@ export default defineConfig({
     reducedMotion: "reduce",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
-    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+    launchOptions: {
+      args:
+        process.platform === "darwin"
+          ? ["--use-gl=angle", "--use-angle=metal", "--enable-webgl", "--ignore-gpu-blocklist"]
+          : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    },
   },
   webServer: process.env.CIVITOWN_TEST_URL ? undefined : {
     command: "node tests/serve.mjs",

@@ -14,7 +14,7 @@ const sessionLifetime = 60 * 60 * 24 * 7;
 export const sessionMaxAge = sessionLifetime;
 
 function cleanUsername(value: unknown) {
-  const username = cleanText(value, 3, 40, "Gunakan nama pengguna sepanjang 3–40 karakter.").toLowerCase();
+  const username = cleanText(value, 3, 40, "Gunakan nama pengguna sepanjang 3 sampai 40 karakter.").toLowerCase();
   if (!/^[a-z0-9][a-z0-9._-]*$/.test(username)) {
     throw new InputError(
       "Gunakan huruf, angka, titik, garis bawah, atau tanda hubung. Awali dengan huruf atau angka.",
@@ -25,7 +25,7 @@ function cleanUsername(value: unknown) {
 
 async function hashPassword(password: unknown) {
   if (typeof password !== "string" || password.length < 10 || password.length > 128) {
-    throw new InputError("Gunakan kata sandi sepanjang 10–128 karakter.");
+    throw new InputError("Gunakan kata sandi sepanjang 10 sampai 128 karakter.");
   }
   const salt = randomBytes(16).toString("hex");
   const key = (await passwordKey(password, salt, 64)) as Buffer;
@@ -35,7 +35,7 @@ async function hashPassword(password: unknown) {
 export async function registerAccount(name: unknown, username: unknown, password: unknown) {
   const account: Account = {
     id: randomUUID(),
-    name: cleanText(name, 2, 70, "Masukkan nama panggilan sepanjang 2–70 karakter."),
+    name: cleanText(name, 2, 70, "Masukkan nama panggilan sepanjang 2 sampai 70 karakter."),
     username: cleanUsername(username),
     role: "warga",
   };
@@ -49,7 +49,7 @@ export async function registerAccount(name: unknown, username: unknown, password
 
 export async function provisionStaff(usernameInput: unknown, password: unknown, nameInput: unknown) {
   const username = cleanUsername(usernameInput);
-  const name = cleanText(nameInput, 2, 70, "Gunakan nama petugas sepanjang 2–70 karakter.");
+  const name = cleanText(nameInput, 2, 70, "Gunakan nama petugas sepanjang 2 sampai 70 karakter.");
   const hash = await hashPassword(password);
   atomic((db) => {
     const existing = db.prepare("SELECT id,role FROM accounts WHERE username=?").get(username);

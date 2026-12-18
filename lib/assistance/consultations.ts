@@ -18,8 +18,8 @@ export function createRequest(
   keyInput: unknown,
 ) {
   if (account.role !== "warga") throw new InputError("Pengajuan permohonan memerlukan akun warga.");
-  const subject = cleanText(subjectInput, 5, 120, "Tuliskan topik sepanjang 5–120 karakter.");
-  const body = cleanText(bodyInput, 15, 3000, "Ceritakan kebutuhan Anda dalam 15–3.000 karakter.");
+  const subject = cleanText(subjectInput, 5, 120, "Tuliskan topik sepanjang 5 sampai 120 karakter.");
+  const body = cleanText(bodyInput, 15, 3000, "Ceritakan kebutuhan Anda dalam 15 sampai 3.000 karakter.");
   const submitKey = actionKey(keyInput);
   return atomic((db) => {
     const existing = db
@@ -86,7 +86,7 @@ export function updateRequest(
     bodyInput,
     desired === "ditinjau" || desired === "selesai" ? 0 : 2,
     3000,
-    "Tulis pesan untuk warga atau petugas (2–3.000 karakter).",
+    "Tulis pesan untuk warga atau petugas (2 sampai 3.000 karakter).",
   );
   const eventKey = actionKey(keyInput);
   atomic((db) => {

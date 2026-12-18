@@ -19,7 +19,7 @@ async function register(page: Page, username: string, password: string) {
 async function login(page: Page, username: string, password: string) {
   await page.getByLabel("Nama Pengguna").fill(username);
   await page.getByLabel("Kata Sandi", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Masuk ke Desa CIVITOWN" }).click();
+  await page.getByRole("button", { name: "Masuk ke Desa BALESEMA" }).click();
 }
 
 test("citizens and staff can resolve a private consultation and retain its history", async ({

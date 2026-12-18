@@ -22,7 +22,7 @@ export default function VillageIntroduction({ state }: { state: ExplorerState })
   // Fakta singkat desa. Dulu berupa kartu statistik terpisah di dock; kini bagian dari blok judul
   // supaya peta tidak tertutup tiga kartu sekaligus. Angka dan labelnya sama persis.
   const facts = (
-    <dl className="hero-facts" aria-label="Statistik layanan CIVITOWN">
+    <dl className="hero-facts" aria-label="Statistik layanan BALESEMA">
       <div>
         <dt>Instansi terpadu</dt>
         <dd>05</dd>

@@ -65,10 +65,11 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     await expect(page).toHaveURL(/\/dasbor$/);
     await expect(page.getByRole("heading", { name: "Halo, Siti UMKM." })).toBeVisible();
 
-    // 2. Citizen registers their UMKM business in "Usaha Saya"
+    // 2. Citizen registers their UMKM business in "Usaha Saya" via pop-up modal
     await page.getByRole("link", { name: /Usaha Saya/ }).click();
+    await page.getByRole("button", { name: "Daftarkan Usaha Baru" }).click();
     await page.getByLabel("Nama Usaha UMKM").fill(businessName);
-    await page.getByLabel("Alamat Lokasi Usaha").fill("Jl. Mawar No. 21, Desa Civitown");
+    await page.getByLabel("Alamat Lokasi Usaha").fill("Jl. Mawar No. 21, Desa Balesema, Semarang");
     await page.getByLabel("Deskripsi Usaha & Produk").fill("Produksi keripik pisang olahan rumah tangga dengan kemasan modern.");
     await page.getByRole("button", { name: "Daftarkan Usaha UMKM" }).click();
     await expect(page.getByText("Profil usaha UMKM berhasil disimpan.")).toBeVisible();
@@ -80,6 +81,8 @@ test("end-to-end UMKM licensing, RBAC isolation, revision, forwarding, issuance,
     await uploadViaModal(page, /Unggah berkas Rancangan Label/);
     await uploadViaModal(page, /Unggah berkas Daftar Bahan/);
     await uploadViaModal(page, /Unggah berkas Foto Ruang/);
+    await page.getByRole("button",{name:"Lanjut ke profil usaha"}).click();
+    await page.getByRole("button",{name:"Periksa pengajuan",exact:true}).last().click();
     await page.getByLabel(/Catatan Tambahan/).fill("Mohon pemeriksaan label keripik pisang untuk SPP-IRT.");
     await page.getByRole("button", { name: /Ajukan Perizinan pangan rumah tangga/ }).click();
     await expect(page).toHaveURL(/\/dasbor\/permohonan\/IZN-/);

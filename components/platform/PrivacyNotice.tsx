@@ -7,7 +7,7 @@ export default function PrivacyNotice() {
       <summary>Siapa yang dapat membuka berkas saya?</summary>
       <p>
         Berkas hanya dipakai untuk memeriksa permohonan ini. Yang dapat membukanya adalah Anda, instansi yang
-        memeriksa permohonan, dan koordinator CIVITOWN. Berkas tidak ditampilkan di halaman publik, termasuk
+        memeriksa permohonan, dan koordinator BALESEMA. Berkas tidak ditampilkan di halaman publik, termasuk
         halaman pemeriksaan dokumen. Berkas yang belum dikirim dapat Anda hapus kapan saja.
       </p>
     </details>

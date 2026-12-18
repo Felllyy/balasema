@@ -68,7 +68,7 @@ export default function CentralPortal({
     <main className={styles.portalPage}>
       <div className={styles.stage}>
         {/* Left: Immersive Miniature 3D Village Preview */}
-        <section className={styles.visualPane} aria-label="Identitas portal CIVITOWN">
+        <section className={styles.visualPane} aria-label="Identitas portal BALESEMA">
           <div className={styles.visualContours} aria-hidden="true" />
 
           <div className={styles.visualTop}>
@@ -80,7 +80,7 @@ export default function CentralPortal({
             {tab === "warga" && (
               <>
                 <h1>
-                  Masuk ke Desa <em>Civitown.</em>
+                  Masuk ke Desa <em>Balesema.</em>
                 </h1>
                 <p className={styles.visualLead}>
                   Ajukan izin usaha, unggah berkas sekali, lalu pantau setiap tahap pemeriksaannya di
@@ -107,7 +107,7 @@ export default function CentralPortal({
             <div className={styles.dioramaImageWrap}>
               <Image
                 src="/world/overview.webp"
-                alt="Miniatur desa CIVITOWN dengan tujuh gedung layanan"
+                alt="Miniatur desa BALESEMA dengan tujuh gedung layanan"
                 fill
                 priority
                 sizes="(max-width: 920px) 92vw, 560px"
@@ -134,7 +134,7 @@ export default function CentralPortal({
                 </div>
               </div>
             ) : (
-              <div className={styles.instStrip} aria-label="Lima instansi di Desa CIVITOWN">
+              <div className={styles.instStrip} aria-label="Lima instansi di Desa BALESEMA">
                 {[...institutionList]
                   .sort((a, b) => locations[a.buildingId].number.localeCompare(locations[b.buildingId].number))
                   .map((inst) => (
@@ -172,10 +172,10 @@ export default function CentralPortal({
         </section>
 
         {/* Right: Role-Based Authentication Form */}
-        <section className={styles.formPane} aria-label="Formulir autentikasi CIVITOWN">
+        <section className={styles.formPane} aria-label="Formulir autentikasi BALESEMA">
           <div className={styles.formHeader}>
             <span className={styles.formEyebrow}>
-              <Lock size={13} aria-hidden="true" /> Akun CIVITOWN
+              <Lock size={13} aria-hidden="true" /> Akun BALESEMA
             </span>
             <h2>
               {tab === "warga"
@@ -312,7 +312,7 @@ export default function CentralPortal({
                     ? "Memverifikasi..."
                     : citizenMode === "daftar"
                       ? "Buat Akun & Masuk ke Desa"
-                      : "Masuk ke Desa CIVITOWN"}
+                      : "Masuk ke Desa BALESEMA"}
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </form>
@@ -340,7 +340,7 @@ export default function CentralPortal({
                   >
                     {institutionList.map((inst) => (
                       <option key={inst.id} value={inst.id}>
-                        {inst.shortName} — {inst.name}
+                        {inst.shortName} · {inst.name}
                       </option>
                     ))}
                   </select>

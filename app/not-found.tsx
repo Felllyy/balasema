@@ -46,7 +46,7 @@ export default function NotFound() {
         }}
       >
         Tautan yang Anda buka mungkin telah berpindah atau tidak termasuk dalam tujuh gedung
-        layanan aktif Desa CIVITOWN.
+        layanan aktif Desa BALESEMA.
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
         <Link

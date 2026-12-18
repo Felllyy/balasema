@@ -107,6 +107,80 @@ export function markCitizenNotificationsRead(ownerId: string) {
     .run(ownerId);
 }
 
+export function markInstitutionNotificationsRead(institutionId: InstitutionId) {
+  database()
+    .prepare("UPDATE notifications SET isRead = 1 WHERE recipientType = 'instansi' AND recipientId = ?")
+    .run(institutionId);
+}
+
+export function markSingleNotificationRead(
+  notificationId: number,
+  recipientType: "warga" | "instansi",
+  recipientId: string,
+) {
+  const result = database()
+    .prepare(
+      "UPDATE notifications SET isRead = 1 WHERE id = ? AND recipientType = ? AND recipientId = ? AND isRead = 0",
+    )
+    .run(notificationId, recipientType, recipientId);
+  return Number(result.changes ?? 0) > 0;
+}
+
+export interface HeaderNotificationsPayload {
+  items: NotificationRecord[];
+  unreadCount: number;
+  viewAllHref: string;
+  itemBaseHref: string;
+}
+
+export function getHeaderNotifications(
+  auth: { role: string; id: string; institutionId?: InstitutionId | null } | null,
+): HeaderNotificationsPayload | null {
+  if (!auth) return null;
+  const db = database();
+  if (auth.role === "warga") {
+    const items = plainAll<NotificationRecord>(
+      db
+        .prepare(
+          "SELECT * FROM notifications WHERE recipientType='warga' AND recipientId=? ORDER BY isRead ASC, createdAt DESC LIMIT 5",
+        )
+        .all(auth.id),
+    );
+    const unreadRow = db
+      .prepare(
+        "SELECT COUNT(*) AS c FROM notifications WHERE recipientType='warga' AND recipientId=? AND isRead=0",
+      )
+      .get(auth.id) as { c: number } | undefined;
+    return {
+      items,
+      unreadCount: Number(unreadRow?.c ?? 0),
+      viewAllHref: "/dasbor?tab=notifikasi",
+      itemBaseHref: "/dasbor/permohonan",
+    };
+  }
+  if (auth.role === "admin_instansi" && auth.institutionId) {
+    const items = plainAll<NotificationRecord>(
+      db
+        .prepare(
+          "SELECT * FROM notifications WHERE recipientType='instansi' AND recipientId=? ORDER BY isRead ASC, createdAt DESC LIMIT 5",
+        )
+        .all(auth.institutionId),
+    );
+    const unreadRow = db
+      .prepare(
+        "SELECT COUNT(*) AS c FROM notifications WHERE recipientType='instansi' AND recipientId=? AND isRead=0",
+      )
+      .get(auth.institutionId) as { c: number } | undefined;
+    return {
+      items,
+      unreadCount: Number(unreadRow?.c ?? 0),
+      viewAllHref: `/admin/${auth.institutionId}`,
+      itemBaseHref: `/admin/${auth.institutionId}/permohonan`,
+    };
+  }
+  return null;
+}
+
 export function getInstitutionDashboardData(institutionId: InstitutionId, statusFilter?: string) {
   const db = database();
   const allRows = plainAll<ApplicationSummary>(

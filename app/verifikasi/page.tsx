@@ -1,13 +1,13 @@
 import platform from "@/components/platform/platform.module.css";
 import VerifyForm from "@/components/verification/VerifyForm";
 import styles from "@/components/verification/verification.module.css";
-import { ChevronRight, EyeOff, FileText, Landmark, ListChecks } from "lucide-react";
+import { ChevronRight, EyeOff, FileText, Landmark, ListChecks, QrCode } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Periksa dokumen",
-  description: "Masukkan kode validasi untuk melihat penerbit, masa berlaku, dan tahap yang dilalui dokumen CIVITOWN.",
+  description: "Masukkan kode validasi untuk melihat penerbit, masa berlaku, dan tahap yang dilalui dokumen BALESEMA.",
 };
 
 export default function VerifyPage() {
@@ -20,9 +20,12 @@ export default function VerifyPage() {
       </nav>
       <header className={platform.hero}>
         <div>
+          <span className={platform.eyebrow}>
+            <QrCode size={14} aria-hidden="true" /> Validasi Publik Dokumen
+          </span>
           <h1>Periksa dokumen</h1>
           <p>
-            Pastikan sebuah dokumen CIVITOWN memang terbit dari instansinya dan sudah melewati tahap
+            Pastikan sebuah dokumen BALESEMA memang terbit dari instansinya dan sudah melewati tahap
             pemeriksaan. Tidak perlu masuk akun.
           </p>
         </div>

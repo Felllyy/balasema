@@ -11,6 +11,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import type { BuildingId } from "@/data/catalog";
 import { Birds, CanalGlints, CloudShadows, FountainSpray, SelectionBeacon } from "./Atmosphere";
 import { buildStudioEnvironment, disposeScene, objectSite } from "./Interactive";
+import { hasHardwareWebGL2 } from "./webgl";
 import { locationIds, locations, villageViews } from "./locations";
 import { animateVillage } from "./movement";
 
@@ -105,6 +106,9 @@ function Scene({ poses, progress, focus, onInvalidator, markers, leader, leaderS
   const current = useRef<StoryPose & { target: [number, number, number] } | null>(null);
   const lookAt = useMemo(() => new Vector3(), []);
   const projected = useMemo(() => new Vector3(), []);
+  const markerBoundsCache = useRef<Record<string, string>>({});
+  const slowFrames = useRef(0);
+  const slowAccum = useRef(0);
 
   const overviewWidth = villageViews.overview.width
     * Math.max(1, (size.width / size.height) * villageViews.overview.pixels[1] / villageViews.overview.pixels[0]);
@@ -191,35 +195,40 @@ function Scene({ poses, progress, focus, onInvalidator, markers, leader, leaderS
     invalidate();
   }, [get, invalidate, overviewWidth, size.height, size.width]);
 
-  // Ambient life at 30 fps, only while the stage is on screen and motion is welcome.
+  // Keep reduced-motion & context-loss synced; VSync cadence is managed by Canvas frameloop.
   useEffect(() => {
     const el = get().gl.domElement;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let visible = false, timer: ReturnType<typeof setInterval> | undefined;
     const update = () => {
       reduced.current = media.matches;
-      if (timer !== undefined) clearInterval(timer);
-      timer = undefined;
-      if (visible && !document.hidden && !media.matches) timer = setInterval(invalidate, 1000 / 30);
       invalidate();
     };
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); });
-    observer.observe(el); update();
+    update();
     const lost = (event: Event) => { event.preventDefault(); onFailure(); };
     media.addEventListener("change", update);
-    document.addEventListener("visibilitychange", update);
     el.addEventListener("webglcontextlost", lost);
     return () => {
-      observer.disconnect(); clearInterval(timer);
       media.removeEventListener("change", update);
-      document.removeEventListener("visibilitychange", update);
       el.removeEventListener("webglcontextlost", lost);
     };
   }, [get, invalidate, onFailure]);
 
   useFrame(({ camera: frameCamera }, delta) => {
     const camera = frameCamera as OrthographicCamera;
-    const dt = Math.min(delta, .06);
+    if (painted.current && !document.hidden && delta < 0.8) {
+      if (delta > 0.11) {
+        slowFrames.current += 1;
+        slowAccum.current += delta;
+        if (slowFrames.current >= 45 && slowAccum.current / slowFrames.current > 0.115) {
+          onFailure();
+          return;
+        }
+      } else {
+        slowFrames.current = 0;
+        slowAccum.current = 0;
+      }
+    }
+    const dt = Math.min(delta, .05);
     const desired = sample(poses, progress.current ?? 0, desiredRef.current);
 
     let settling = false;
@@ -288,7 +297,11 @@ function Scene({ poses, progress, focus, onInvalidator, markers, leader, leaderS
       if (node) {
         node.style.setProperty("--mx", x.toFixed(1) + "px");
         node.style.setProperty("--my", y.toFixed(1) + "px");
-        node.setAttribute("data-inbounds", String(x > 24 && x < size.width - 24 && y > 72 && y < size.height - 24));
+        const inBoundsStr = String(x > 24 && x < size.width - 24 && y > 72 && y < size.height - 24);
+        if (markerBoundsCache.current[id] !== inBoundsStr) {
+          markerBoundsCache.current[id] = inBoundsStr;
+          node.setAttribute("data-inbounds", inBoundsStr);
+        }
       }
       if (id === focusRef.current) { focusX = x; focusY = y; }
     }
@@ -316,10 +329,10 @@ function Scene({ poses, progress, focus, onInvalidator, markers, leader, leaderS
   return <>
     <hemisphereLight color="#fcf7ea" groundColor="#9ca68f" intensity={1.02} />
     <directionalLight position={[-16, 27, -11]} intensity={2.76} color="#fff0d0" castShadow
-      shadow-mapSize-width={2048} shadow-mapSize-height={2048}
+      shadow-mapSize-width={1024} shadow-mapSize-height={1024}
       shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={23} shadow-camera-bottom={-23}
-      shadow-intensity={.86} shadow-radius={2.8} shadow-camera-near={.1} shadow-camera-far={76}
-      shadow-bias={-.00018} shadow-normalBias={.022} />
+      shadow-intensity={.86} shadow-radius={2.4} shadow-camera-near={.1} shadow-camera-far={76}
+      shadow-bias={-.00022} shadow-normalBias={.026} />
     <directionalLight position={[18, 16, 14]} intensity={.38} color="#f2e7d2" />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -.937, 0]} receiveShadow raycast={() => {}}>
       <planeGeometry args={[140, 140]} />
@@ -337,22 +350,64 @@ function Scene({ poses, progress, focus, onInvalidator, markers, leader, leaderS
 }
 
 export default function StoryCanvas(props: Props) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [supported] = useState(() => hasHardwareWebGL2());
+  const [liveLoop, setLiveLoop] = useState(false);
+  const { onFailure } = props;
+
+  useEffect(() => {
+    if (!supported) onFailure();
+  }, [supported, onFailure]);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || !supported) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const sync = () => setLiveLoop(visible && !document.hidden && !media.matches);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(el);
+    sync();
+    media.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [supported]);
+
+  if (!supported) return null;
+
   return (
-    <Canvas
-      orthographic
-      frameloop="demand"
-      dpr={[1, 1.6]}
-      camera={{ position: [13, 23, 30.5], near: .1, far: 190 }}
-      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
-      shadows={{ type: PCFShadowMap, autoUpdate: false, needsUpdate: true }}
-      onCreated={({ gl }) => {
-        gl.setClearColor(new Color("#172a22"), 0);
-        gl.toneMapping = ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.04;
-        gl.domElement.setAttribute("aria-hidden", "true");
-      }}
-    >
-      <Scene {...props} />
-    </Canvas>
+    <div ref={hostRef} style={{ width: "100%", height: "100%" }}>
+      <Canvas
+        orthographic
+        frameloop={liveLoop ? "always" : "demand"}
+        dpr={[1, 1.25]}
+        camera={{ position: [13, 23, 30.5], near: .1, far: 190 }}
+        gl={{
+          alpha: true,
+          antialias: true,
+          powerPreference: "default",
+          failIfMajorPerformanceCaveat: true,
+        }}
+        shadows={{ type: PCFShadowMap, autoUpdate: false, needsUpdate: true }}
+        onCreated={({ gl }) => {
+          gl.setClearColor(new Color("#172a22"), 0);
+          gl.toneMapping = ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.04;
+          gl.domElement.setAttribute("aria-hidden", "true");
+        }}
+      >
+        <Scene {...props} />
+      </Canvas>
+    </div>
   );
 }

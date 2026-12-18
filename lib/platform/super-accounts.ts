@@ -13,9 +13,9 @@ export async function provisionSuperAdmin(
   nameInput: string,
   titleInput: string,
 ) {
-  const username = cleanText(usernameInput, 3, 40, "Username super admin 3–40 karakter.").toLowerCase();
-  const name = cleanText(nameInput, 2, 70, "Nama super admin 2–70 karakter.");
-  const title = cleanText(titleInput, 2, 80, "Jabatan super admin 2–80 karakter.");
+  const username = cleanText(usernameInput, 3, 40, "Username super admin 3 sampai 40 karakter.").toLowerCase();
+  const name = cleanText(nameInput, 2, 70, "Nama super admin 2 sampai 70 karakter.");
+  const title = cleanText(titleInput, 2, 80, "Jabatan super admin 2 sampai 80 karakter.");
   const passhash = await hashPassword(password);
   const now = Date.now();
   database()

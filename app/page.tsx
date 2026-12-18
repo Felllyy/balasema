@@ -47,20 +47,23 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
   return (
     <main className="home-canvas-root">
       {/* FULL-VIEWPORT ARCHITECTURAL 3D CANVAS */}
-      <div className="home-hero-frame">
-        <Explorer
-          key={`${auth?.role ?? "guest"}-${auth?.institutionId ?? "all"}-${initialLocation ?? "default"}-${initialMode}`}
-          auth={auth}
-          initialLocation={initialLocation}
-          initialMode={initialMode}
-          initialStats={initialStats}
-        />
+      <div className="home-hero-band">
+        <div className="home-hero-frame">
+          <Explorer
+            key={`${auth?.role ?? "guest"}-${auth?.institutionId ?? "all"}-${initialLocation ?? "default"}-${initialMode}`}
+            auth={auth}
+            initialLocation={initialLocation}
+            initialMode={initialMode}
+            initialStats={initialStats}
+          />
+        </div>
       </div>
 
       {isPublic && <VillageStory stops={storyStops} />}
 
       {/* ASYMMETRICAL EDITORIAL CONTENT BELOW THE FOLD */}
-      <div className="home-below shell" data-public={isPublic}>
+      <div className="home-services-band">
+        <div className="home-below shell" data-public={isPublic}>
         {auth && adminInst ? (
           <>
             <section className="featured-section" aria-labelledby="featured-title">
@@ -261,7 +264,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
               {/* ARCHITECTURAL INDEX ROWS (Buildings 04–07) */}
               <div
                 className="village-index"
-                aria-label="Gedung layanan lainnya di Desa Civitown"
+                aria-label="Gedung layanan lainnya di Desa Balesema"
                 data-animate="rise"
               >
                 {directoryIndexServices.map((svc, idx) => {
@@ -306,7 +309,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
                 </span>
                 <div>
                   <h2>Pusat kendali Super Admin lintas 5 instansi</h2>
-                  <p>Pantau seluruh antrean permohonan, kinerja instansi, dan jejak audit sistem CIVITOWN.</p>
+                  <p>Pantau seluruh antrean permohonan, kinerja instansi, dan jejak audit sistem BALESEMA.</p>
                 </div>
                 <Link href="/admin/super">
                   Buka Dasbor Super Admin
@@ -321,7 +324,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
                 </span>
                 <div>
                   <h2>Perlu arahan personal untuk legalitas usaha Anda?</h2>
-                  <p>Konsultasikan kebutuhan KBLI, SPP-IRT, atau halal langsung dengan petugas CIVITOWN.</p>
+                  <p>Konsultasikan kebutuhan KBLI, SPP-IRT, atau halal langsung dengan petugas BALESEMA.</p>
                 </div>
                 <Link href="/pendampingan">
                   Ajukan pendampingan
@@ -332,6 +335,7 @@ export default async function Home(props: Parameters<typeof loadHome>[0]) {
             )}
           </>
         )}
+        </div>
       </div>
 
       {isPublic && (

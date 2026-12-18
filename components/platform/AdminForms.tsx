@@ -5,6 +5,8 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  ChevronDown,
+  Info,
   Send,
 } from "lucide-react";
 import type { InstitutionId } from "@/data/catalog";
@@ -19,6 +21,13 @@ import { useSubmitKeepingValues } from "./useSubmitKeepingValues";
 
 const initialState: PlatformFormState = {};
 
+const decisionLabels: Record<DocumentStatus, string> = {
+  menunggu: "Terverifikasi",
+  terverifikasi: "Terverifikasi",
+  perlu_revisi: "Perlu Revisi",
+  ditolak: "Ditolak",
+};
+
 export function DocumentVerifyForm({
   institutionId,
   documentId,
@@ -32,21 +41,31 @@ export function DocumentVerifyForm({
 }) {
   const [state, action, pending] = useActionState(verifyDocumentAction, initialState);
   const submit = useSubmitKeepingValues(action);
+  const [decision, setDecision] = useState<DocumentStatus>(
+    currentStatus === "menunggu" ? "terverifikasi" : currentStatus,
+  );
 
   return (
     <form action={action} onSubmit={submit} className={styles.review}>
       <input type="hidden" name="institutionId" value={institutionId} />
       <input type="hidden" name="documentId" value={documentId} />
       <div className={styles.reviewRow}>
-        <select
-          name="decision"
-          aria-label="Keputusan verifikasi dokumen"
-          defaultValue={currentStatus === "menunggu" ? "terverifikasi" : currentStatus}
-        >
-          <option value="terverifikasi">Terverifikasi</option>
-          <option value="perlu_revisi">Perlu Revisi</option>
-          <option value="ditolak">Ditolak</option>
-        </select>
+        <div className={styles.selectBox}>
+          <span className={styles.selectValue} aria-hidden="true">
+            {decisionLabels[decision]}
+          </span>
+          <select
+            name="decision"
+            aria-label="Keputusan verifikasi dokumen"
+            value={decision}
+            onChange={(e) => setDecision(e.target.value as DocumentStatus)}
+          >
+            <option value="terverifikasi">Terverifikasi</option>
+            <option value="perlu_revisi">Perlu Revisi</option>
+            <option value="ditolak">Ditolak</option>
+          </select>
+          <ChevronDown size={15} aria-hidden="true" />
+        </div>
         <input
           name="reviewNote"
           aria-label="Catatan verifikasi dokumen"
@@ -94,6 +113,18 @@ export function WorkflowProcessForm({
   );
 
   const needsNote = selectedAction === "perlu_revisi" || selectedAction === "ditolak";
+  const selectedActionLabel =
+    selectedAction === "ditinjau"
+      ? "Mulai peninjauan"
+      : selectedAction === "perlu_revisi"
+        ? "Minta perbaikan dari pemohon"
+        : selectedAction === "diteruskan" && forwardTo
+          ? `Teruskan ke ${institutions[forwardTo].shortName}`
+          : selectedAction === "disetujui"
+            ? "Setujui hasil verifikasi"
+            : selectedAction === "terbit"
+              ? "Terbitkan dokumen"
+              : "Tolak permohonan";
 
   return (
     <form action={action} onSubmit={submit} className={styles.form}>
@@ -102,27 +133,38 @@ export function WorkflowProcessForm({
 
       <div className={styles.field}>
         <label htmlFor="wf-action">Tindakan Pemrosesan</label>
-        <select
-          id="wf-action"
-          name="action"
-          value={selectedAction}
-          onChange={(e) => setSelectedAction(e.target.value)}
-        >
-          {currentStatus !== "ditinjau" && <option value="ditinjau">Mulai peninjauan</option>}
-          <option value="perlu_revisi">Minta perbaikan dari pemohon</option>
-          {forwardTo && <option value="diteruskan">Teruskan ke {institutions[forwardTo].shortName}</option>}
-          {!finalizeBlocker && currentStatus !== "disetujui" && (
-            <option value="disetujui">Setujui hasil verifikasi</option>
-          )}
-          {!finalizeBlocker && <option value="terbit">Terbitkan dokumen</option>}
-          <option value="ditolak">Tolak permohonan</option>
-        </select>
+        <div className={`${styles.selectBox} ${styles.selectBoxLg}`}>
+          <span className={styles.selectValue} aria-hidden="true">
+            {selectedActionLabel}
+          </span>
+          <select
+            id="wf-action"
+            name="action"
+            value={selectedAction}
+            onChange={(e) => setSelectedAction(e.target.value)}
+          >
+            {currentStatus !== "ditinjau" && <option value="ditinjau">Mulai peninjauan</option>}
+            <option value="perlu_revisi">Minta perbaikan dari pemohon</option>
+            {forwardTo && <option value="diteruskan">Teruskan ke {institutions[forwardTo].shortName}</option>}
+            {!finalizeBlocker && currentStatus !== "disetujui" && (
+              <option value="disetujui">Setujui hasil verifikasi</option>
+            )}
+            {!finalizeBlocker && <option value="terbit">Terbitkan dokumen</option>}
+            <option value="ditolak">Tolak permohonan</option>
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </div>
       </div>
 
       {selectedAction === "diteruskan" && forwardTo && (
         <input type="hidden" name="targetInstitutionId" value={forwardTo} />
       )}
-      {finalizeBlocker && <p className={styles.formHint}>{finalizeBlocker}</p>}
+      {finalizeBlocker && (
+        <div className={styles.workflowNotice} role="note">
+          <Info size={16} aria-hidden="true" />
+          <span>{finalizeBlocker}</span>
+        </div>
+      )}
 
       <div className={styles.field}>
         <label htmlFor="wf-note">
@@ -154,26 +196,28 @@ export function WorkflowProcessForm({
         </div>
       )}
 
-      <button
-        type="submit"
-        className={selectedAction === "ditolak" ? styles.danger : styles.primary}
-        disabled={pending}
-      >
-        <Send size={15} />
-        {pending
-          ? "Memproses tindakan…"
-          : selectedAction === "terbit"
-            ? "Terbitkan Dokumen Resmi"
-            : selectedAction === "diteruskan"
-              ? "Teruskan ke Instansi Tujuan"
-              : selectedAction === "perlu_revisi"
-                ? "Kirim Permintaan Revisi"
-                : selectedAction === "ditolak"
-                  ? "Tolak Permohonan"
-                  : selectedAction === "disetujui"
-                    ? "Setujui Permohonan"
-                    : "Simpan Status Peninjauan"}
-      </button>
+      <div className={styles.workflowSubmitRow}>
+        <button
+          type="submit"
+          className={selectedAction === "ditolak" ? styles.danger : styles.primary}
+          disabled={pending}
+        >
+          <Send size={15} />
+          {pending
+            ? "Memproses tindakan…"
+            : selectedAction === "terbit"
+              ? "Terbitkan Dokumen Resmi"
+              : selectedAction === "diteruskan"
+                ? "Teruskan ke Instansi Tujuan"
+                : selectedAction === "perlu_revisi"
+                  ? "Kirim Permintaan Revisi"
+                  : selectedAction === "ditolak"
+                    ? "Tolak Permohonan"
+                    : selectedAction === "disetujui"
+                      ? "Setujui Permohonan"
+                      : "Simpan Status Peninjauan"}
+        </button>
+      </div>
     </form>
   );
 }

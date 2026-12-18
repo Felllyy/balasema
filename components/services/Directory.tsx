@@ -2,13 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
+import { useSyncExternalStore, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
   ChevronDown,
-  Clock,
   FilePlus2,
   MapPin,
   Search,
@@ -17,7 +15,9 @@ import {
   X,
 } from "lucide-react";
 import { agencies, categories, services } from "@/data/catalog";
-import { locations } from "@/components/world/locations";
+import { useAuth } from "@/lib/auth/context";
+import Carousel from "@/components/Carousel";
+import { GuestApplyDialog } from "./GuestApplyAlert";
 import { serviceIcons } from "./service-icons";
 import styles from "./services.module.css";
 
@@ -74,7 +74,6 @@ export default function Directory({ initialSearch }: { initialSearch: string }) 
   };
   const results = filteredServices(filters);
   const active = Boolean(filters.q || filters.kategori || filters.instansi);
-  const isEditorialSpread = !active && results.length === 7;
 
   function update(next: DirectoryFilters) {
     const url = new URL(window.location.href);
@@ -119,9 +118,7 @@ export default function Directory({ initialSearch }: { initialSearch: string }) 
           <label className={styles.selectBox}>
             <SlidersHorizontal size={16} aria-hidden="true" />
             <span className={styles.selectValue} aria-hidden="true">
-              {filters.instansi
-                ? agencies[filters.instansi as keyof typeof agencies]
-                : "Semua instansi"}
+              {filters.instansi ? agencies[filters.instansi as keyof typeof agencies] : "Semua instansi"}
             </span>
             <select
               name="instansi"
@@ -177,107 +174,16 @@ export default function Directory({ initialSearch }: { initialSearch: string }) 
       </div>
 
       {results.length ? (
-        <ol className={styles.serviceList} aria-label="Daftar layanan">
-          {results.map((service, index) => {
-            const ServiceIcon = serviceIcons[service.buildingId];
-            const site = locations[service.buildingId];
-            const isFeature = (isEditorialSpread && index === 0) || results.length === 1;
-            return (
-              <li
-                key={service.id}
-                className={styles.serviceRow}
-                data-service={service.id}
-                data-variant={isFeature ? "feature" : "row"}
-                data-animate="row"
-                data-delay={String(Math.min(index * 50, 250))}
-              >
-                <span className={styles.rowNumber} style={{ "--site-ink": site.ink } as CSSProperties}>
-                  <span className={styles.srOnly}>Gedung </span>
-                  {site.number}
-                </span>
-                <div className={styles.rowArt}>
-                  <Image
-                    src={`/world/${service.buildingId}.webp`}
-                    alt=""
-                    width={420}
-                    height={300}
-                    sizes={isFeature ? "(max-width: 740px) 90vw, 420px" : "140px"}
-                  />
-                </div>
-                <div className={styles.rowMain}>
-                  <p className={styles.rowKicker}>
-                    <ServiceIcon size={14} strokeWidth={1.9} aria-hidden="true" />
-                    <span className={styles.category}>{service.category}</span>
-                    <span className={styles.rowBuilding}>{service.buildingName}</span>
-                  </p>
-                  <h2>
-                    <Link href={service.actions.guide}>{service.title}</Link>
-                  </h2>
-                  <p className={styles.rowSummary}>{service.summary}</p>
-                  {isFeature && (
-                    <ul className={styles.cardHighlights}>
-                      {service.requirements.slice(0, 2).map((req) => (
-                        <li key={req}>
-                          <Check size={13} strokeWidth={2.2} aria-hidden="true" />
-                          <span>{req}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <dl className={styles.rowFacts}>
-                  <div>
-                    <dt>Instansi</dt>
-                    <dd>{agencies[service.agencyId]}</dd>
-                  </div>
-                  <div>
-                    <dt>Estimasi</dt>
-                    <dd>
-                      <Clock size={12} aria-hidden="true" />
-                      {service.processingEstimate}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Untuk</dt>
-                    <dd>{service.audience}</dd>
-                  </div>
-                </dl>
-                <div className={styles.rowActions}>
-                  <Link
-                    className={styles.guideLink}
-                    href={service.actions.guide}
-                    aria-label={`Buka panduan ${service.title}`}
-                  >
-                    Buka layanan
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </Link>
-                  <div className={styles.rowLinks}>
-                    <Link href={service.actions.apply} aria-label={`Ajukan ${service.title}`}>
-                      <FilePlus2 size={14} aria-hidden="true" />
-                      Ajukan
-                    </Link>
-                    <Link
-                      href={service.actions.village}
-                      aria-label={`Lihat ${service.buildingName} di desa`}
-                    >
-                      <MapPin size={14} aria-hidden="true" />
-                      Di peta
-                    </Link>
-                    <a
-                      href={service.portal.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Buka ${service.portal.label} di tab baru`}
-                    >
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                      Portal
-                    </a>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <>
+          <Discovery key={search} results={results} />
+          <noscript>
+            {results.map((item) => (
+              <p key={item.id}>
+                <a href={item.actions.guide}>{item.title}</a>
+              </p>
+            ))}
+          </noscript>
+        </>
       ) : (
         <div className={styles.empty} data-animate="rise">
           <SearchX size={30} strokeWidth={1.6} aria-hidden="true" />
@@ -290,6 +196,94 @@ export default function Directory({ initialSearch }: { initialSearch: string }) 
           </form>
         </div>
       )}
+    </>
+  );
+}
+
+function Discovery({ results }: { results: ReturnType<typeof filteredServices> }) {
+  const auth = useAuth();
+  const [index, select] = useState(0);
+  const [guestPrompt, setGuestPrompt] = useState<{ title: string; loginReturn: string } | null>(null);
+  return (
+    <>
+    <Carousel
+      label="Daftar layanan"
+      index={index}
+      select={select}
+      loop
+      slides={results.map((service) => {
+        const Icon = serviceIcons[service.buildingId];
+        return {
+          id: service.id,
+          title: service.title,
+          content: (
+            <article data-service={service.id} className={styles.spread}>
+              <div className={styles.plate}>
+                <Image
+                  src={`/world/${service.buildingId}.webp`}
+                  alt=""
+                  width={420}
+                  height={300}
+                  sizes="(max-width:760px) 75vw, 420px"
+                />
+                <Link href={service.actions.village} aria-label={`Lihat ${service.buildingName} di desa`}>
+                  <MapPin size={15} />
+                  {service.buildingName}
+                </Link>
+              </div>
+              <div className={styles.copy}>
+                <small>
+                  <Icon size={16} />
+                  {service.category}
+                </small>
+                <h2>
+                  <Link href={service.actions.guide}>{service.title}</Link>
+                </h2>
+                <p>{service.summary}</p>
+                <strong>{agencies[service.agencyId]}</strong>
+                <div>
+                  <Link
+                    className={styles.primary}
+                    href={service.actions.guide}
+                    aria-label={`Buka panduan ${service.title}`}
+                  >
+                    Buka layanan <ArrowRight size={16} />
+                  </Link>
+                  {!auth ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGuestPrompt({
+                          title: service.title,
+                          loginReturn: `/masuk?kembali=${encodeURIComponent(service.actions.guide)}`,
+                        })
+                      }
+                    >
+                      <FilePlus2 size={14} />
+                      Ajukan
+                    </button>
+                  ) : (
+                    <Link href={service.actions.apply}>
+                      <FilePlus2 size={14} />
+                      Ajukan
+                    </Link>
+                  )}
+                  <a href={service.portal.url} target="_blank" rel="noopener noreferrer">
+                    Portal <ArrowUpRight size={14} />
+                  </a>
+                </div>
+              </div>
+            </article>
+          ),
+        };
+      })}
+    />
+    <GuestApplyDialog
+      open={Boolean(guestPrompt)}
+      serviceTitle={guestPrompt?.title ?? ""}
+      loginReturn={guestPrompt?.loginReturn ?? "/masuk"}
+      onClose={() => setGuestPrompt(null)}
+    />
     </>
   );
 }

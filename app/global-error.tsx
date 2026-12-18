@@ -15,7 +15,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
         }}
       >
         <main style={{ maxWidth: 520, padding: 24 }}>
-          <h1 style={{ font: "700 30px/1.15 system-ui, sans-serif", letterSpacing: "-0.02em", margin: 0 }}>CIVITOWN sedang terganggu.</h1>
+          <h1 style={{ font: "700 30px/1.15 system-ui, sans-serif", letterSpacing: "-0.02em", margin: 0 }}>BALESEMA sedang terganggu.</h1>
           <p style={{ fontSize: 16, lineHeight: 1.6 }}>Data Anda tetap tersimpan. Coba muat ulang halaman ini.</p>
           <button
             type="button"

@@ -23,8 +23,10 @@ import { services } from "@/data/catalog";
 import { unifiedLogoutAction } from "@/lib/auth/actions";
 import { useAuth } from "@/lib/auth/context";
 import { roleBadgeLabel, type AuthIdentity } from "@/lib/auth/types";
+import type { HeaderNotificationsPayload } from "@/lib/platform/dashboards";
 import { institutions } from "@/lib/platform/institutions";
 import Brand from "./Brand";
+import NotificationBell from "./NotificationBell";
 
 interface NavItem {
   href: string;
@@ -81,7 +83,13 @@ function identityDestination(auth: AuthIdentity): string {
   return "/akun";
 }
 
-export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | null }) {
+export default function Header({
+  auth: serverAuth,
+  notifications,
+}: {
+  auth?: AuthIdentity | null;
+  notifications?: HeaderNotificationsPayload | null;
+}) {
   const ctxAuth = useAuth();
   const auth = serverAuth !== undefined ? serverAuth : ctxAuth;
   const pathname = usePathname();
@@ -92,6 +100,7 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
   const reduceMotion = useReducedMotion();
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [inStory, setInStory] = useState(false);
   const menu = openMenuPath === `${pathname}:${auth?.id ?? "guest"}`;
   const setMenu = (next: boolean) =>
     setOpenMenuPath(next ? `${pathname}:${auth?.id ?? "guest"}` : null);
@@ -140,14 +149,51 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
       }
     }
     window.addEventListener("keydown", keydown);
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 36);
+      if (isHome) {
+        const story = document.getElementById("cerita-desa");
+        if (story) {
+          const rect = story.getBoundingClientRect();
+          setInStory(rect.top <= 68 && rect.bottom >= 86);
+        } else {
+          setInStory(false);
+        }
+      } else {
+        setInStory(false);
+      }
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     return () => {
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
-  }, [menu]);
+  }, [menu, isHome]);
+
+  // Keep Safari's top scroll-edge tint & html canvas synced to deep forest while inside #cerita-desa
+  // so macOS Safari never bleeds a cream-white gradient behind the transparent story navbar.
+  useEffect(() => {
+    const active = isHome && inStory;
+    const root = document.documentElement;
+    if (active) root.dataset.inStory = "true";
+    else delete root.dataset.inStory;
+
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = active ? "#172a22" : "#f3efe5";
+
+    return () => {
+      delete root.dataset.inStory;
+      if (meta) meta.content = "#f3efe5";
+    };
+  }, [isHome, inStory]);
 
   // Close the mobile menu on a tap outside it, the same way Esc already does.
   useEffect(() => {
@@ -168,6 +214,7 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
         data-auth-role={auth?.role ?? "guest"}
         data-overlay={isHome ? "true" : "false"}
         data-scrolled={scrolled ? "true" : "false"}
+        data-in-story={isHome && inStory ? "true" : "false"}
       >
         <div className="nav-inner shell">
           <Brand />
@@ -207,6 +254,8 @@ export default function Header({ auth: serverAuth }: { auth?: AuthIdentity | nul
             >
               <Search size={17} strokeWidth={1.85} />
             </button>
+
+            {notifications && <NotificationBell payload={notifications} />}
 
             {auth ? (
               <>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import Header from "@/components/navigation/Header";
@@ -7,8 +7,9 @@ import Brand from "@/components/navigation/Brand";
 import ScrollChoreography from "@/components/motion/ScrollChoreography";
 import { AuthProvider } from "@/lib/auth/context";
 import { getCurrentAuth } from "@/lib/auth/session";
-import { ensureLocalPlatformSeed } from "@/lib/platform/store";
+import { ensureLocalPlatformSeed, getHeaderNotifications } from "@/lib/platform/store";
 import "./globals.css";
+import "./editorial.css";
 
 // Variable font (200–800), self-hosted by Next at build time; no request goes to Google from the browser.
 const jakarta = Plus_Jakarta_Sans({
@@ -17,10 +18,14 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#f3efe5",
+};
+
 export const metadata: Metadata = {
-  title: { default: "Civitown — Desa layanan UMKM", template: "%s · Civitown" },
+  title: { default: "Balesema · Desa Layanan UMKM Semarang", template: "%s · Balesema" },
   description:
-    "Jelajahi desa layanan digital untuk menemukan panduan perizinan, sertifikasi, dan pendampingan usaha di Indonesia.",
+    "Jelajahi Desa Balesema untuk menemukan panduan perizinan, sertifikasi, dan pendampingan usaha UMKM di Semarang.",
 };
 
 export default async function RootLayout({
@@ -30,6 +35,7 @@ export default async function RootLayout({
 }) {
   await ensureLocalPlatformSeed();
   const auth = await getCurrentAuth();
+  const headerNotifications = getHeaderNotifications(auth);
 
   return (
     <html lang="id" data-scroll-behavior="smooth" className={jakarta.variable}>
@@ -39,7 +45,7 @@ export default async function RootLayout({
             Langsung ke konten
           </a>
           <ScrollChoreography />
-          <Header auth={auth} />
+          <Header auth={auth} notifications={headerNotifications} />
           <SidebarRail auth={auth} />
           <div className="app-workspace">
             <div id="konten" tabIndex={-1}>
@@ -65,7 +71,8 @@ export default async function RootLayout({
                 </div>
               </div>
               <div className="shell footer-bottom">
-                <p>© {new Date().getFullYear()} CiviTown · Desa layanan UMKM</p>
+                <p>© {new Date().getFullYear()} Balesema · Desa layanan UMKM Semarang</p>
+                <p>5 Instansi Pemerintah · 7 Gedung Layanan</p>
               </div>
             </footer>
           </div>

@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Portal Masuk",
   description:
-    "Masuk atau daftar di CIVITOWN untuk mengajukan izin usaha, memeriksa permohonan, dan memantau prosesnya.",
+    "Masuk atau daftar di BALESEMA untuk mengajukan izin usaha, memeriksa permohonan, dan memantau prosesnya.",
 };
 
 export const dynamic = "force-dynamic";

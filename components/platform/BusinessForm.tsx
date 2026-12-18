@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { AlertCircle, Building2, CheckCircle2, Save } from "lucide-react";
 import { saveBusinessAction, type PlatformFormState } from "@/lib/platform/actions";
 import {
@@ -20,16 +20,28 @@ const initialState: PlatformFormState = {};
 export default function BusinessForm({
   business,
   submitLabel = "Simpan profil UMKM",
+  onSaved,
+  onCancel,
 }: {
   business?: BusinessRecord;
   submitLabel?: string;
+  onSaved?: (message: string) => void;
+  onCancel?: () => void;
 }) {
   const [state, action, pending] = useActionState(saveBusinessAction, initialState);
   const submit = useSubmitKeepingValues(action);
+  const lastSavedStateRef = useRef<PlatformFormState | null>(null);
   const [kbliCode, setKbliCode] = useState(business?.kbliCode ?? "10792");
   const [kbliTitle, setKbliTitle] = useState(business?.kbliTitle ?? "Industri Kue Basah & Makanan Ringan");
   const [riskLevel, setRiskLevel] = useState<RiskLevel>(business?.riskLevel ?? "rendah");
   const [scale, setScale] = useState<BusinessScale>(business?.scale ?? "mikro");
+
+  useEffect(() => {
+    if (state.success && onSaved && lastSavedStateRef.current !== state) {
+      lastSavedStateRef.current = state;
+      onSaved(state.success);
+    }
+  }, [state, onSaved]);
 
   return (
     <form action={action} onSubmit={submit} className={styles.form}>
@@ -79,7 +91,7 @@ export default function BusinessForm({
             <option value="">Isi manual atau pilih contoh KBLI…</option>
             {kbliPresets.map((k) => (
               <option key={k.code} value={k.code}>
-                {k.code} — {k.title}
+                {k.code} · {k.title}
               </option>
             ))}
           </select>
@@ -167,7 +179,7 @@ export default function BusinessForm({
             minLength={5}
             maxLength={220}
             defaultValue={business?.address}
-            placeholder="Jl. Merdeka No. 12, Desa Civitown"
+            placeholder="Jl. Pandanaran No. 12, Desa Balesema, Semarang"
           />
         </div>
         <div className={styles.field}>
@@ -202,17 +214,24 @@ export default function BusinessForm({
           <span>{state.message}</span>
         </div>
       )}
-      {state.success && (
+      {state.success && !onSaved && (
         <div className={styles.alertSuccess} role="status">
           <CheckCircle2 size={17} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>{state.success}</span>
         </div>
       )}
 
-      <button type="submit" className={styles.primary} disabled={pending}>
-        {business ? <Save size={15} /> : <Building2 size={15} />}
-        {pending ? "Menyimpan…" : submitLabel}
-      </button>
+      <div className={onCancel ? styles.modalActions : undefined}>
+        {onCancel && (
+          <button type="button" className={styles.secondary} onClick={onCancel} disabled={pending}>
+            Batal
+          </button>
+        )}
+        <button type="submit" className={styles.primary} disabled={pending}>
+          {business ? <Save size={15} /> : <Building2 size={15} />}
+          {pending ? "Menyimpan…" : submitLabel}
+        </button>
+      </div>
     </form>
   );
 }

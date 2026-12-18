@@ -7,7 +7,7 @@ import { publicOrigin } from "@/lib/utils/request-origin";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const DISCLAIMER = "Dokumen simulasi untuk demonstrasi CIVITOWN. Tidak memiliki kekuatan hukum.";
+const DISCLAIMER = "Dokumen simulasi untuk demonstrasi BALESEMA. Tidak memiliki kekuatan hukum.";
 
 function esc(value: unknown) {
   return String(value ?? "")
@@ -70,7 +70,7 @@ export async function GET(
     ["Nama pelaku usaha", summary.ownerName],
     ["Nama usaha", summary.businessName],
     ["Kategori usaha", summary.category],
-    ["KBLI", `${summary.kbliCode} - ${summary.kbliTitle}`],
+    ["KBLI", `${summary.kbliCode} · ${summary.kbliTitle}`],
     ["Klasifikasi risiko", riskLabel],
     ["Lokasi usaha", summary.address],
     ["Tanggal terbit", fmtDate(doc.issuedAt)],
@@ -108,7 +108,7 @@ export async function GET(
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${esc(doc.title)} — ${esc(doc.documentNumber)}</title>
+<title>${esc(doc.title)} · ${esc(doc.documentNumber)}</title>
 <style>
   body { font-family: Georgia, "Times New Roman", serif; background: #f5f5ef; color: #19372c; margin: 0; padding: 32px 16px; }
   .sheet { max-width: 780px; margin: 0 auto; background: #fffef9; border: 2px solid #214f3e; border-radius: 12px; padding: 40px 44px; box-shadow: 0 12px 32px rgba(25,55,44,.08); }

@@ -100,11 +100,38 @@
 .authForm .form { margin-top: 24px; }
 .authForm .primary { width: 100%; }
 .authForm .switch { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 16px; font-size: .84rem; }
-.accountSummary,.profileNext { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.accountSummary { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
 .userStamp { margin: 0; height: 64px; width: 64px; border-radius: 50%; }
-.accountSummary form,.profileNext a { margin-left: auto; }
-.accountSummary p,.profileNext p { color: var(--muted); margin-top: 4px; font-size: .91rem; }
-.profileNext { margin-top: 18px; background: var(--surface-2); }
+.accountSummary form { margin-left: auto; }
+.accountSummary p, .profileNext p { color: var(--muted); margin-top: 6px; font-size: .91rem; }
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap, 20px);
+  margin-top: 20px;
+  align-items: stretch;
+}
+.profileGrid > :only-child {
+  grid-column: 1 / -1;
+}
+.profileNext {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 0;
+  height: 100%;
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+.profileNext > svg {
+  color: var(--bronze-ink);
+  flex: none;
+}
+.profileNext a {
+  margin-top: auto;
+  margin-left: 0;
+}
 .historySection,.detailLayout .card + .card { margin-top: 20px; }
 .sectionTitle { margin-bottom: 20px; }
 .sectionTitle h2 { margin: 0; }
@@ -167,6 +194,7 @@
   .steps { padding: 20px; }
   .roomNav a:last-child { margin-left: 0; }
   .accountSummary form,.profileNext a { margin-left: 0; }
+  .profileGrid { grid-template-columns: minmax(0, 1fr); }
   .detailAside { order: -1; }
   .detailAside dl { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
   .detailAside dt { flex-basis: 35%; margin: 0; }.detailAside dd { flex-basis: 60%; }
@@ -176,4 +204,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .page .primary,.page .secondary,.roomNav a { transition: background-color 160ms ease, transform 160ms ease; }
+}
+
+.page h2 {font:var(--type-h2)}
+.page :is(.card,.steps,.detailAside) {padding:clamp(18px,2.6vw,36px);box-shadow:none}
+.page :is(.layout,.detailLayout) {gap:var(--gap)}
+@media(min-width:1000px){
+  .page :is(.layout,.detailLayout){grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr)}
+  .page :is(.steps,.detailAside){position:sticky;top:92px}
 }

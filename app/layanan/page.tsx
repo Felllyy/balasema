@@ -25,15 +25,11 @@ export default async function DirectoryPage(props: Parameters<typeof loadDirecto
         <div data-animate="mask" data-delay="40">
           <div className={styles.directoryEyebrow}>
             <Compass size={13} aria-hidden="true" />
-            KATALOG TERPADU · 07 GEDUNG · 05 INSTANSI
+            LAYANAN USAHA
           </div>
           <h1>
             Direktori layanan<span>.</span>
           </h1>
-          <p>
-            Pilih panduan sesuai kebutuhan usaha Anda, dari mengurus NIB hingga menyiapkan sertifikasi produk
-            dan perizinan teknis lintas instansi.
-          </p>
         </div>
         <Link href="/" className={styles.mapLink} data-animate="rise" data-delay="120">
           <Map size={16} aria-hidden="true" />
