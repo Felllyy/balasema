@@ -326,9 +326,9 @@
   max-width: none;
   border: 1px solid rgba(255, 255, 255, 0.78);
   border-radius: 26px;
-  background: rgba(255, 252, 246, 0.8);
-  backdrop-filter: saturate(180%) blur(28px);
+  background: rgba(255, 252, 246, 0.86);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
   box-shadow:
     0 32px 84px rgba(18, 24, 20, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
@@ -337,8 +337,8 @@
 }
 .appleAlert::backdrop {
   background: rgba(18, 24, 20, 0.34);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .appleAlert[open] {
   animation: appleAlertPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;

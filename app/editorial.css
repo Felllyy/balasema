@@ -30,8 +30,8 @@
 }
 .global-header[data-overlay="true"]:not([data-in-story="true"]) .desktop-nav {
   background: rgba(255, 252, 246, 0.94);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(212, 203, 187, 0.8);
   box-shadow: var(--shadow-sm);
 }

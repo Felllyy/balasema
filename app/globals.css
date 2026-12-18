@@ -341,8 +341,8 @@ textarea:focus-visible {
   right: 0;
   padding: 0 var(--frame-pad-x);
   background: transparent;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   pointer-events: none;
 }
 .global-header[data-overlay="true"]::before {
@@ -365,8 +365,8 @@ textarea:focus-visible {
   padding: 5px 12px;
   border-radius: 14px;
   background: rgba(255, 252, 246, 0.94);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(212, 203, 187, 0.8);
   box-shadow: var(--shadow-sm);
 }
@@ -379,8 +379,8 @@ textarea:focus-visible {
 .global-header[data-overlay="true"]:not([data-in-story="true"]) .header-logout-btn,
 .global-header[data-overlay="true"]:not([data-in-story="true"]) .mobile-menu-button {
   background: rgba(255, 252, 246, 0.94);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(212, 203, 187, 0.8);
   box-shadow: var(--shadow-sm);
 }
@@ -403,8 +403,8 @@ textarea:focus-visible {
   .global-header[data-overlay="true"][data-in-story="true"] .header-logout-btn,
   .global-header[data-overlay="true"][data-in-story="true"] .mobile-menu-button {
     background: transparent !important;
-    backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     box-shadow: none !important;
     border-color: transparent !important;
   }
@@ -1232,8 +1232,9 @@ textarea:focus-visible {
   box-shadow: var(--shadow-lg);
 }
 .search-dialog::backdrop {
-  background: rgba(22, 25, 22, 0.42);
-  backdrop-filter: blur(3px);
+  background: rgba(22, 25, 22, 0.38);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 /* Native <dialog> keeps focus trapping and Esc; this only adds a short settle-in on open. */
 .search-dialog[open] {
@@ -1388,8 +1389,8 @@ textarea:focus-visible {
     right: auto;
     padding: 10px var(--page-gutter) 6px;
     background: rgba(243, 239, 229, 0.94);
-    backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     pointer-events: auto;
   }
   .global-header[data-overlay="true"][data-in-story="true"] {
@@ -1425,8 +1426,8 @@ textarea:focus-visible {
     background: transparent;
     border: 0;
     box-shadow: none;
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -1570,8 +1571,8 @@ html[data-gpu="software"] .admin-identity-pill,
 html[data-gpu="software"] .header-logout-btn,
 html[data-gpu="software"] .sidebar-rail,
 html[data-gpu="software"] #cerita-desa nav {
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html[data-gpu="software"] .desktop-nav,
 html[data-gpu="software"] .search-trigger,
