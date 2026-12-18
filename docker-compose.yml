@@ -1,0 +1,50 @@
+services:
+  balesema:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: balesema-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      NODE_OPTIONS: --max-old-space-size=768
+      CIVITOWN_DB_PATH: /data/balesema.sqlite
+      CIVITOWN_SEED_DEMO: ${CIVITOWN_SEED_DEMO:-1}
+      CIVITOWN_PUBLIC_URL: ${CIVITOWN_PUBLIC_URL:-}
+      CIVITOWN_DEMO_CITIZEN_PASSWORD: ${CIVITOWN_DEMO_CITIZEN_PASSWORD:-}
+      CIVITOWN_DEMO_STAFF_PASSWORD: ${CIVITOWN_DEMO_STAFF_PASSWORD:-}
+      CIVITOWN_ADMIN_BOOTSTRAP_PASSWORD: ${CIVITOWN_ADMIN_BOOTSTRAP_PASSWORD:-}
+      CIVITOWN_SUPER_ADMIN_PASSWORD: ${CIVITOWN_SUPER_ADMIN_PASSWORD:-}
+    volumes:
+      - balesema_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: balesema-caddy
+    restart: unless-stopped
+    depends_on:
+      balesema:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  balesema_data:
+  caddy_data:
+  caddy_config:

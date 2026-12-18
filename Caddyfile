@@ -1,0 +1,11 @@
+{$SITE_DOMAIN::80} {
+	encode zstd gzip
+
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy balesema:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}
