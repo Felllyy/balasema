@@ -1,5 +1,12 @@
+{
+	key_type rsa2048
+}
+
 {$SITE_DOMAIN::80} {
 	encode zstd gzip
+
+	@www host www.{$PRIMARY_DOMAIN:balesema.my.id}
+	redir @www https://{$PRIMARY_DOMAIN:balesema.my.id}{uri} 308
 
 	request_body {
 		max_size 25MB

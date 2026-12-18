@@ -39,6 +39,7 @@ services:
       - "443:443/udp"
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:-:80}
+      PRIMARY_DOMAIN: ${PRIMARY_DOMAIN:-balesema.my.id}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
